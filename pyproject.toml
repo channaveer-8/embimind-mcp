@@ -1,20 +1,51 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "embimind-mcp"
-version = "0.1.0"
-description = "Add your description here"
+version = "0.1.1"
+description = "EmbiMind MCP server for ARM embedded firmware compilation, ELF inspection, OpenOCD flashing, and GDB debugging"
+license = "MIT"
 readme = "README.md"
-authors = [{ name = "channaveer-8", email = "channaveer.work@gmail.com" }]
 requires-python = ">=3.13"
+authors = [
+    { name = "channaveer-8", email = "channaveer.work@gmail.com" },
+]
 dependencies = [
     "mcp[cli]>=2.3.0",
-    "pytest>=9.2.0",
 ]
-include = ["toolchain/**", "src/embimind_mcp/command_catalog/**"]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.2.0",
+    "build>=1.0.0",
+    "twine>=5.0.0",
+]
 
 [project.scripts]
-embimind-mcp = "embimind_mcp:main"
+embimind-mcp = "embimind_mcp.main:main"
 
-[build-system]
-requires = ["uv_build>=0.13.7,<0.14.0", "wheel"]
-build-backend = "uv_build"
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = false
 
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["embimind_mcp*"]
+
+[tool.setuptools.package-data]
+embimind_mcp = [
+    "command_catalog/*.md",
+    "command_catalog/*.json",
+    "skills/*.md",
+]
+
+[tool.setuptools.exclude-package-data]
+embimind_mcp = [
+    "binaries/*",
+    "binaries/**/*",
+    "**/__pycache__/*",
+    "**/*.pyc",
+    "**/*.pyo",
+]

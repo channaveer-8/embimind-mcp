@@ -56,7 +56,7 @@ The following are the ARM toolchain MCP tools currently registered in `main.py`.
 ### Discovery
 
 #### `check_arm_toolchain()`
-Checks the configured toolchain and returns its information, including GCC version, available tools, missing required tools, and related discovery details.
+Checks the configured toolchain and returns its information, including GCC version, available tools, missing required tools, built-in freestanding C header availability (`include_dir`, `has_builtin_headers`, `missing_builtin_headers`), and related discovery details.
 
 #### `list_arm_tools()`
 Lists registered executables detected in the configured toolchain bin directory.
@@ -79,7 +79,19 @@ Compiles one C source file into an object file. Default output is the source pat
 #### `compile_cpp(source, output=None, flags=None, include_dirs=None, defines=None, timeout=60)`
 Compiles one C++ source file into an object file. Default output is the source path with `.o`.
 
-The current MCP interface does not expose the lower-level Python module's `compile_assembly` helper as an MCP tool.
+#### `compile_assembly(source, output=None, flags=None, timeout=60)`
+Compiles a `.s` or preprocessed `.S` assembly source file into an object file. Default output is the source path with `.o`.
+
+### Project discovery and build
+
+#### `inspect_project(project_dir)`
+Inspects a firmware project (`.cproject`, `CMakeLists.txt`, `Makefile`, or bare-metal layout) in one call and returns discovered `build_systems`, `mcu_hint`, `recommended_flags`, `c_sources`, `cpp_sources`, `asm_sources`, `include_dirs`, `defines`, `linker_scripts`, and `selected_linker_script`.
+
+#### `build_project(project_dir, output_elf=None, build_dir=None, flags=None, include_dirs=None, defines=None, linker_script=None, clean=False, user_approved=False)`
+Compiles and links a firmware project incrementally using EmbiMind's bundled ARM toolchain.
+
+- Prefer building in the user's firmware IDE (e.g., STM32CubeIDE) when available.
+- Requires explicit `user_approved=True`; if `user_approved` is `False`, returns `requires_approval: True` without compiling.
 
 ### Linking and archives
 
@@ -124,20 +136,20 @@ The installed `objcopy` must support the requested format. The wrapper validates
 #### `inspect_elf_header(elf_file)`
 Displays ELF file header information using `readelf -h`.
 
-#### `inspect_elf_sections(elf_file)`
-Displays section headers using `readelf -S`.
+#### `inspect_elf_sections(elf_file, structured=True)`
+Displays section headers using `readelf -S -W`. When `structured=True`, also returns a parsed `sections` list of `{index, name, type, address, offset, size}` dictionaries.
 
 #### `inspect_elf_segments(elf_file)`
 Displays program headers/segments using `readelf -l`.
 
-#### `inspect_elf_symbols(elf_file, demangle=True, only_external=False)`
-Lists symbols using `nm`. `demangle` enables `-C`; `only_external` enables `-g`.
+#### `inspect_elf_symbols(elf_file, demangle=True, only_external=False, filter_pattern=None, offset=0, max_lines=100, structured=True)`
+Lists symbols using `nm`. `demangle` enables `-C`; `only_external` enables `-g`; `filter_pattern` filters case-insensitively; `offset` and `max_lines` paginate results; `structured=True` returns a parsed `symbols` list instead of raw `output`.
 
-#### `inspect_disassembly(elf_file, source_interleaved=False, all_sections=False)`
-Uses `objdump`. Default disassembly is `-d`; `all_sections` selects `-D`; `source_interleaved` adds `-S`.
+#### `inspect_disassembly(elf_file, source_interleaved=False, all_sections=False, symbol_name=None, start_address=None, stop_address=None, offset=0, max_lines=120)`
+Uses `objdump`. Default disassembly is `-d`; `all_sections` selects `-D`; `source_interleaved` adds `-S`; `symbol_name` extracts a single symbol block; `start_address`/`stop_address` pass `--start-address`/`--stop-address`; `offset` and `max_lines` paginate lines.
 
-#### `inspect_memory_usage(elf_file)`
-Uses `size -B` for a Berkeley-style section-size summary.
+#### `inspect_memory_usage(elf_file, structured=True)`
+Uses `size -B` for a Berkeley-style section-size summary. When `structured=True`, also returns a parsed `memory` dictionary (`text`, `data`, `bss`, `dec`, `hex`).
 
 #### `inspect_all_elf_headers(elf_file)`
 Uses `readelf -a` to display broad ELF metadata.

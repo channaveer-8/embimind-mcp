@@ -828,6 +828,33 @@ def get_tool_help(
     return output
 
 
+def check_builtin_headers(
+    bin_dir: Optional[PathLike] = None,
+) -> Dict[str, Any]:
+    """Check whether GCC's internal C header directory contains standard freestanding headers."""
+    required = ("stddef.h", "stdarg.h", "stdbool.h", "limits.h")
+    try:
+        executable = get_executable("gcc", bin_dir)
+        result = _run_process([executable, "-print-file-name=include"], timeout=10)
+        include_dir = Path(result.stdout.strip()) if result.returncode == 0 and result.stdout.strip() else None
+    except ToolchainError:
+        include_dir = None
+
+    if include_dir is None or not include_dir.is_dir():
+        return {
+            "include_dir": str(include_dir) if include_dir else None,
+            "has_builtin_headers": False,
+            "missing_builtin_headers": list(required),
+        }
+
+    missing = [name for name in required if not (include_dir / name).is_file()]
+    return {
+        "include_dir": str(include_dir),
+        "has_builtin_headers": len(missing) == 0,
+        "missing_builtin_headers": missing,
+    }
+
+
 def get_toolchain_info(
     bin_dir: Optional[PathLike] = None,
 ) -> ToolchainInfo:

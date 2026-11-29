@@ -68,14 +68,19 @@ The tool adds `-E`, include (`-I`) and define (`-D`) arguments. Do not add a sec
 Use:
 - `compile_c` for one C source file.
 - `compile_cpp` for one C++ source file.
+- `compile_assembly` for one `.s` or preprocessed `.S` assembly source file.
 
-Both create an object file (`.o`) and accept:
+`compile_c` and `compile_cpp` create an object file (`.o`) and accept:
 - `source` (required)
 - `output` (optional; defaults to the source path with `.o`)
 - `flags` (optional list of compiler arguments)
 - `include_dirs` (optional list of include directories)
 - `defines` (optional list of preprocessor definitions)
 - `timeout` (seconds; default 60)
+
+`compile_assembly` creates an object file (`.o`) and accepts `source` (required), `output` (optional), `flags` (optional), and `timeout` (seconds; default 60).
+
+For multi-file projects, `inspect_project` discovers `.cproject`, `CMakeLists.txt`, `Makefile`, or bare-metal layouts in one call. Prefer building in the user's firmware IDE (e.g., STM32CubeIDE) when available; only call `build_project(..., user_approved=True)` after explicit user approval.
 
 Typical Cortex-M flags, only when confirmed for the selected MCU:
 ```text
@@ -93,8 +98,6 @@ Typical Cortex-M flags, only when confirmed for the selected MCU:
 ```
 
 The FPU and ABI flags must match the MCU and all linked libraries. Do not copy the example flags blindly.
-
-The current MCP layer exposes C and C++ compilation and preprocessing. The lower-level Python compiler module also has an assembly helper, but there is no corresponding `compile_assembly` MCP tool in the current server interface.
 
 ### 4. Link object files into ELF
 
@@ -148,11 +151,12 @@ Use the smallest inspection tool that answers the question:
 | Map code addresses to source locations | `address_to_source` |
 | Object/ELF file format and architecture | `inspect_file_format` |
 
-For C++ symbols, `inspect_elf_symbols` demangles names by default. Set `only_external` to true when only global/external symbols are needed.
+For C++ symbols, `inspect_elf_symbols` demangles names by default (`demangle=True`), returns structured entries by default (`structured=True`), and supports `only_external=True`, `filter_pattern`, `offset`, and `max_lines` for filtering and pagination. `inspect_elf_sections` and `inspect_memory_usage` also return structured parsed data by default (`structured=True`).
 
 For disassembly:
 - `source_interleaved=true` requests source lines alongside disassembly (requires suitable debug information).
 - `all_sections=true` uses objdump's all-sections disassembly mode; otherwise it disassembles code sections.
+- `symbol_name`, `start_address`, `stop_address`, `offset`, and `max_lines` filter and paginate disassembly output.
 
 For address lookup, provide addresses as strings (for example, `["0x08001234", "0x08001280"]`). Debug information and matching source files improve the result.
 
@@ -162,10 +166,13 @@ For address lookup, provide addresses as strings (for example, `["0x08001234", "
 check_arm_toolchain
         |
         v
+inspect_project (optional, for project discovery)
+        |
+        v
 preprocess_source (optional)
         |
         v
-compile_c / compile_cpp (for each source file)
+compile_c / compile_cpp / compile_assembly (or build_project with user_approved=True)
         |
         v
 link_elf
@@ -206,8 +213,8 @@ This is the agreed packaging contract. If the current resolver does not yet impl
 
 ## Scope and limitations
 
-- The current MCP build tools operate on individual source files and object files. They do not discover a project build system or automatically parse CMake, Make, IDE, or vendor project files.
-- They do not automatically generate startup code, linker scripts, device headers, or board support packages.
+- `inspect_project` and `build_project` can discover `.cproject`, `CMakeLists.txt`, `Makefile`, or bare-metal layouts, but EmbiMind does not invoke external CMake, Make, or IDE build runners directly.
+- The toolchain tools do not automatically generate startup code, linker scripts, device headers, or board support packages.
 - They do not automatically flash or verify firmware on hardware.
 - The registered option metadata is curated guidance, not a complete GNU manual. The installed executable's help output and actual exit status remain authoritative.
 - Toolchain version and target support depend on the binaries included in the selected package.

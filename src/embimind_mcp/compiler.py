@@ -72,7 +72,15 @@ def _compile(
         cwd=source_path.parent,
         timeout=timeout,
     )
-    return _format_result(result, output_path)
+    formatted = _format_result(result, output_path)
+    if not formatted["success"] and "stddef.h: No such file or directory" in str(formatted.get("stderr", "")):
+        formatted["stderr"] = (
+            f"{formatted['stderr']}\n\n"
+            "[embimind] Diagnostic: GCC's internal include directory is missing <stddef.h>. "
+            "Prefer building with your firmware IDE (e.g., STM32CubeIDE) and using EmbiMind to "
+            "flash/debug the resulting ELF, or point EMBIMIND_TOOLCHAIN_DIR to a complete ARM GNU toolchain."
+        ).strip()
+    return formatted
 
 
 def compile_c(

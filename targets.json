@@ -4,5 +4,11 @@
         "interface": "interface/stlink.cfg",
         "target": "target/stm32f4x.cfg",
         "transport": "swd"
+    },
+    "stm32f411_test": {
+        "debugger": "stlink",
+        "interface": "interface/stlink.cfg",
+        "target": "target/stm32f4x.cfg",
+        "transport": "swd"
     }
 }

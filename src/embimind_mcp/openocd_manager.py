@@ -17,6 +17,11 @@ class OpenOCDManager:
         self.rpc_port = 6666
         self.rpc_socket = None
         self.rpc_lock = threading.Lock()
+        self.current_board: str | None = None
+        self.current_interface: str | None = None
+        self.current_target_config: str | None = None
+        self.current_transport: str | None = None
+        self.current_adapter: str | None = None
 
         self.catalogue_path = (
             Path(__file__).parent
@@ -49,25 +54,63 @@ class OpenOCDManager:
             self._connect_rpc()
         except Exception:
             session_manager.stop_openocd()
+            self._clear_active_metadata()
             raise
+
+        self.current_board = board_name
+        self.current_interface = target.get("interface")
+        self.current_target_config = target.get("target")
+        self.current_transport = target.get("transport")
+        self.current_adapter = target.get("debugger")
+
+        session_manager.board = board_name
+        session_manager.interface_config = self.current_interface
+        session_manager.target_config = self.current_target_config
+        session_manager.transport = self.current_transport
+        session_manager.adapter_type = self.current_adapter
+        session_manager._save_state()
 
         return {
             "status": "started",
             "board": board_name,
             "pid": pid,
+            "interface": self.current_interface,
+            "target_config": self.current_target_config,
+            "transport": self.current_transport,
             "command": command
         }
+
+    def _clear_active_metadata(self) -> None:
+        self.current_board = None
+        self.current_interface = None
+        self.current_target_config = None
+        self.current_transport = None
+        self.current_adapter = None
 
     # OpenOCD Status
 
     def get_openocd_status(self) -> dict:
         """Check OpenOCD process status."""
+        running = session_manager.is_running(session_manager.openocd)
+        if not running:
+            if self.rpc_socket is not None:
+                try:
+                    self.rpc_socket.close()
+                except OSError:
+                    pass
+                self.rpc_socket = None
+            self._clear_active_metadata()
+            session_manager.clear_openocd_metadata()
 
         return {
-            "running": session_manager.is_running(
-                session_manager.openocd
-            ),
-            "rpc_connected": self.rpc_socket is not None
+            "running": running,
+            "pid": session_manager.openocd.pid if running and session_manager.openocd else None,
+            "board": self.current_board if running else None,
+            "interface": self.current_interface if running else None,
+            "target_config": self.current_target_config if running else None,
+            "transport": self.current_transport if running else None,
+            "adapter_type": self.current_adapter if running else None,
+            "rpc_connected": self.rpc_socket is not None,
         }
 
     # Stop OpenOCD
@@ -79,9 +122,13 @@ class OpenOCDManager:
             raise RuntimeError("OpenOCD has not been started")
 
         if self.rpc_socket:
-            self.rpc_socket.close()
+            try:
+                self.rpc_socket.close()
+            except OSError:
+                pass
             self.rpc_socket = None
 
+        self._clear_active_metadata()
         session_manager.stop_openocd()
 
     # Connect to OpenOCD Tcl RPC
@@ -124,33 +171,79 @@ class OpenOCDManager:
             self._connect_rpc()
 
         with self.rpc_lock:
+            try:
+                self.rpc_socket.sendall(
+                    command.encode("utf-8") + b"\x1a"
+                )
 
-            self.rpc_socket.sendall(
-                command.encode("utf-8") + b"\x1a"
-            )
+                response = bytearray()
 
-            response = bytearray()
-
-            while b"\x1a" not in response:
-
-                data = self.rpc_socket.recv(4096)
-
-                if not data:
-                    self.rpc_socket.close()
+                while b"\x1a" not in response:
+                    data = self.rpc_socket.recv(4096)
+                    if not data:
+                        self.rpc_socket.close()
+                        self.rpc_socket = None
+                        raise ConnectionError(
+                            f"OpenOCD RPC connection closed while executing '{command}'."
+                        )
+                    response.extend(data)
+            except TimeoutError as exc:
+                raise TimeoutError(
+                    f"OpenOCD RPC timed out while executing '{command}'."
+                ) from exc
+            except OSError as exc:
+                if self.rpc_socket is not None:
+                    try:
+                        self.rpc_socket.close()
+                    except OSError:
+                        pass
                     self.rpc_socket = None
-                    raise ConnectionError("OpenOCD RPC connection closed")
-
-                response.extend(data)
+                raise ConnectionError(
+                    f"OpenOCD RPC error while executing '{command}': {exc}"
+                ) from exc
 
             result = response.partition(b"\x1a")[0]
-
-            return {
+            text = result.decode("utf-8", errors="replace").strip()
+            lowered = text.lower()
+            is_error = any(
+                marker in lowered
+                for marker in (
+                    "** verify failed **",
+                    "** programming failed **",
+                    "invalid command name",
+                    "wrong # args",
+                    "runtime error",
+                    "error:",
+                )
+            )
+            cmd_head = command.strip().split()[0].lower()
+            expects_output = cmd_head in {
+                "mdw",
+                "mdh",
+                "mdb",
+                "reg",
+                "targets",
+                "version",
+            } or command.strip().lower().startswith(("flash banks", "flash probe"))
+            if not is_error and expects_output and not text:
+                return {
+                    "success": False,
+                    "error_code": "TARGET_COMMUNICATION_ERROR",
+                    "command": command,
+                    "response": text,
+                    "error": (
+                        f"OpenOCD command '{command}' returned an empty response; "
+                        "target or debug adapter may be disconnected."
+                    ),
+                }
+            payload = {
+                "success": not is_error,
                 "command": command,
-                "response": result.decode(
-                    "utf-8",
-                    errors="replace"
-                ).strip()
+                "response": text,
             }
+            if is_error:
+                payload["error"] = text
+            return payload
 
     # Search OpenOCD Command Catalogue
 

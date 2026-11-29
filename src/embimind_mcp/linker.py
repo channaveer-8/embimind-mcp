@@ -28,13 +28,24 @@ def _existing_files(files: Sequence[PathLike], description: str) -> List[Path]:
 
 
 def _format_result(result: Dict[str, object], output_path: Path) -> Dict[str, object]:
+    stderr = str(result.get("stderr", "")).strip()[-MAX_OUTPUT_CHARS:]
+    if not result.get("success") and (
+        "uses VFP register arguments" in stderr
+        or "Unknown destination type (ARM/Thumb)" in stderr
+    ):
+        stderr += (
+            "\n\n[embimind] Diagnostic: Multilib CRT/ABI mismatch detected "
+            "(e.g. missing hard-float Thumb crti.o in the active toolchain). "
+            "Prefer building the ELF in your firmware IDE (e.g., STM32CubeIDE), "
+            "or set EMBIMIND_TOOLCHAIN_DIR to a complete ARM GNU toolchain."
+        )
     return {
         "success": bool(result.get("success")),
         "tool": result.get("tool"),
         "output": str(output_path),
         "returncode": result.get("returncode"),
         "stdout": str(result.get("stdout", "")).strip()[-MAX_OUTPUT_CHARS:],
-        "stderr": str(result.get("stderr", "")).strip()[-MAX_OUTPUT_CHARS:],
+        "stderr": stderr,
     }
 
 

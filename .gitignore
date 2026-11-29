@@ -1,5 +1,3 @@
-# Ignore large binaries and unneeded build artefacts
-
 # Large toolchain zip (released as a GitHub asset)
 toolchain-full-*.zip
 
@@ -7,29 +5,65 @@ toolchain-full-*.zip
 src/embimind_mcp/binaries/
 toolchain/
 
-# Tests (optional, not required for the package)
+# Tests, docs, and V&V evidence / generated test outputs
 tests/
+docs/
+evidence/
 
-# Byte‑code caches and compiled files
+# Byte-code caches and compiled Python files
 __pycache__/
 *.py[cod]
+*$py.class
 
-# Python cache / build artefacts
+# Python packaging / build artefacts
 *.egg-info/
 *.egg
 *.whl
 build/
-Dist/
-Dist/
-
 dist/
-build/
+Dist/
+.eggs/
+
+# Test, coverage, and linter caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+
+# Compiled embedded firmware artefacts
+*.o
+*.a
+*.elf
+*.bin
+*.hex
+*.srec
+*.map
+*.i
+*.d
 
 # Virtual environments
 .venv/
 venv/
 env/
+ENV/
 
-# OS‑specific files
+# Environment variables and logs
+.env
+.env.*
+*.log
+*.tmp
+
+# IDE / Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS-specific files
 .DS_Store
 Thumbs.db

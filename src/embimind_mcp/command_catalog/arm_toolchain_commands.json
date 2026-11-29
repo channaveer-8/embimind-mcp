@@ -285,6 +285,35 @@
       ]
     },
     {
+      "name": "compile_assembly",
+      "description": "Compile a .s or preprocessed .S assembly source file into an object file.",
+      "parameters": [
+        {
+          "name": "source",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "output",
+          "type": "str | None",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "flags",
+          "type": "list[str] | None",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "timeout",
+          "type": "int",
+          "required": false,
+          "default": 60
+        }
+      ]
+    },
+    {
       "name": "preprocess_source",
       "description": "Run the C/C++ preprocessor on a source file.",
       "parameters": [
@@ -527,6 +556,12 @@
           "name": "elf_file",
           "type": "str",
           "required": true
+        },
+        {
+          "name": "structured",
+          "type": "bool",
+          "required": false,
+          "default": true
         }
       ]
     },
@@ -543,7 +578,7 @@
     },
     {
       "name": "inspect_elf_symbols",
-      "description": "Inspect symbols in an ELF firmware image.",
+      "description": "Inspect symbols in an ELF firmware image with filtering and pagination.",
       "parameters": [
         {
           "name": "elf_file",
@@ -561,12 +596,36 @@
           "type": "bool",
           "required": false,
           "default": false
+        },
+        {
+          "name": "filter_pattern",
+          "type": "str | None",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "offset",
+          "type": "int",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "max_lines",
+          "type": "int",
+          "required": false,
+          "default": 100
+        },
+        {
+          "name": "structured",
+          "type": "bool",
+          "required": false,
+          "default": true
         }
       ]
     },
     {
       "name": "inspect_disassembly",
-      "description": "Disassemble an ELF image, optionally interleaving source code.",
+      "description": "Disassemble an ELF image with optional symbol/address filtering and pagination.",
       "parameters": [
         {
           "name": "elf_file",
@@ -584,6 +643,36 @@
           "type": "bool",
           "required": false,
           "default": false
+        },
+        {
+          "name": "symbol_name",
+          "type": "str | None",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "start_address",
+          "type": "str | None",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "stop_address",
+          "type": "str | None",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "offset",
+          "type": "int",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "max_lines",
+          "type": "int",
+          "required": false,
+          "default": 120
         }
       ]
     },
@@ -595,6 +684,12 @@
           "name": "elf_file",
           "type": "str",
           "required": true
+        },
+        {
+          "name": "structured",
+          "type": "bool",
+          "required": false,
+          "default": true
         }
       ]
     },
@@ -653,6 +748,76 @@
           "required": true
         }
       ]
+    },
+    {
+      "name": "inspect_project",
+      "description": "Inspect a firmware project (.cproject/CMake/Makefile/bare-metal) in one call.",
+      "parameters": [
+        {
+          "name": "project_dir",
+          "type": "str",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "build_project",
+      "description": "Build a firmware project using EmbiMind's bundled ARM toolchain (requires explicit user_approved=true; prefer building in the user's firmware IDE).",
+      "parameters": [
+        {
+          "name": "project_dir",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "output_elf",
+          "type": "str | None",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "build_dir",
+          "type": "str | None",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "flags",
+          "type": "list[str] | None",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "include_dirs",
+          "type": "list[str] | None",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "defines",
+          "type": "list[str] | None",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "linker_script",
+          "type": "str | None",
+          "required": false,
+          "default": null
+        },
+        {
+          "name": "clean",
+          "type": "bool",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "user_approved",
+          "type": "bool",
+          "required": false,
+          "default": false
+        }
+      ]
     }
   ],
   "conversion_formats": {
@@ -667,8 +832,9 @@
   },
   "build_flow": [
     "check_arm_toolchain",
+    "inspect_project (optional, for project-level discovery)",
     "preprocess_source (optional)",
-    "compile_c / compile_cpp",
+    "compile_c / compile_cpp / compile_assembly (or build_project with user_approved=true)",
     "link_elf",
     "inspect ELF as required",
     "elf_to_bin / elf_to_hex as required"

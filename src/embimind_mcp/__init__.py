@@ -1,2 +1,5 @@
-def main() -> None:
-    print("Hello from embimind-mcp!")
+"""EmbiMind MCP package."""
+
+__version__ = "0.1.1"
+
+__all__ = ["__version__"]

@@ -37,6 +37,8 @@ class GDBManager:
         self.reader_thread = None
 
         self.running = False
+        self.connected = False
+        self.loaded_elf: Optional[str] = None
         self.token = 0
 
         self.response_queue = queue.Queue()
@@ -86,6 +88,7 @@ class GDBManager:
             self.response_queue.put(line)
 
         self.running = False
+        self.connected = False
 
     def _next_token(self) -> int:
         self.token += 1
@@ -96,8 +99,17 @@ class GDBManager:
             raise RuntimeError("GDB is not started")
 
         if self.process.poll() is not None:
+            self.running = False
+            self.connected = False
             raise RuntimeError(
                 f"GDB process has exited with code {self.process.returncode}"
+            )
+
+    def _require_connected(self):
+        self._check_process()
+        if not self.connected:
+            raise RuntimeError(
+                "GDB is not connected to a target. Call connect_gdb() first."
             )
 
     # ---------------------------------------------------------
@@ -188,12 +200,20 @@ class GDBManager:
 
         self.process = None
         self.running = False
+        self.connected = False
+        self.loaded_elf = None
         self.prompt_event.clear()
 
     def get_status(self) -> dict:
+        running = self.running and self.process is not None and self.process.poll() is None
+        if not running:
+            self.running = False
+            self.connected = False
         return {
-            "running": self.running,
-            "pid": self.process.pid if self.process else None,
+            "running": running,
+            "pid": self.process.pid if running and self.process else None,
+            "connected": self.connected if running else False,
+            "loaded_elf": self.loaded_elf if running else None,
         }
 
     # ---------------------------------------------------------
@@ -329,9 +349,12 @@ class GDBManager:
         if not path.is_file():
             raise FileNotFoundError(f"ELF file not found: {path}")
 
-        return self.execute_mi(
+        res = self.execute_mi(
             "-file-exec-and-symbols " + self._quote_mi(str(path))
         )
+        if res.success:
+            self.loaded_elf = str(path)
+        return res
 
     def connect(
         self,
@@ -352,17 +375,23 @@ class GDBManager:
                 "-target-select remote "
                 f"{host}:{port}"
             )
+        self.connected = res.success
         return res
 
     def disconnect(self) -> GDBResult:
-        return self.execute_mi("-target-disconnect")
+        self._check_process()
+        res = self.execute_mi("-target-disconnect")
+        if res.success:
+            self.connected = False
+        return res
 
     def flash(self) -> GDBResult:
         """Program the connected target using the loaded ELF."""
-
+        self._require_connected()
         return self.execute_command("load", timeout=120)
 
     def verify_flash(self) -> GDBResult:
+        self._require_connected()
         return self.execute_command("compare-sections", timeout=120)
 
     # ---------------------------------------------------------
@@ -370,21 +399,27 @@ class GDBManager:
     # ---------------------------------------------------------
 
     def halt(self) -> GDBResult:
+        self._require_connected()
         return self.execute_mi("-exec-interrupt")
 
     def continue_execution(self) -> GDBResult:
+        self._require_connected()
         return self.execute_mi("-exec-continue")
 
     def step(self) -> GDBResult:
+        self._require_connected()
         return self.execute_mi("-exec-step")
 
     def next(self) -> GDBResult:
+        self._require_connected()
         return self.execute_mi("-exec-next")
 
     def finish(self) -> GDBResult:
+        self._require_connected()
         return self.execute_mi("-exec-finish")
 
     def reset(self, halt: bool = True) -> GDBResult:
+        self._require_connected()
         command = "monitor reset halt" if halt else "monitor reset run"
         return self.execute_command(command)
 
@@ -451,9 +486,11 @@ class GDBManager:
     # ---------------------------------------------------------
 
     def get_registers(self) -> GDBResult:
+        self._require_connected()
         return self.execute_command("info registers")
 
     def get_register_values(self, format: str = "x") -> GDBResult:
+        self._require_connected()
         if format not in ("x", "o", "t", "d", "r"):
             raise ValueError("Unsupported register format")
 
@@ -467,6 +504,7 @@ class GDBManager:
         count: int = 1,
         word_size: int = 4,
     ) -> GDBResult:
+        self._require_connected()
         if count < 1 or word_size not in (1, 2, 4, 8):
             raise ValueError("Invalid memory read parameters")
 
@@ -485,6 +523,7 @@ class GDBManager:
         value: str,
         word_size: int = 4,
     ) -> GDBResult:
+        self._require_connected()
         if word_size not in (1, 2, 4, 8):
             raise ValueError("word_size must be 1, 2, 4 or 8")
 
@@ -494,12 +533,14 @@ class GDBManager:
         )
 
     def evaluate(self, expression: str) -> GDBResult:
+        self._require_connected()
         return self.execute_mi(
             "-data-evaluate-expression "
             + self._quote_mi(expression)
         )
 
     def get_local_variables(self) -> GDBResult:
+        self._require_connected()
         return self.execute_mi("-stack-list-locals 1")
 
     # ---------------------------------------------------------
@@ -507,20 +548,28 @@ class GDBManager:
     # ---------------------------------------------------------
 
     def get_backtrace(self) -> GDBResult:
+        self._require_connected()
         return self.execute_mi("-stack-list-frames")
 
     def get_stack_arguments(self) -> GDBResult:
+        self._require_connected()
         return self.execute_mi("-stack-list-arguments 1")
 
     def get_source(self) -> GDBResult:
+        self._require_connected()
         return self.execute_command("list")
 
-    def disassemble(self, location: str = "$pc") -> GDBResult:
-        return self.execute_command(
-            f"disassemble {location}"
+    def disassemble(self, location: str = "$pc", count: int = 20) -> GDBResult:
+        self._require_connected()
+        byte_span = max(4, min(int(count), 500) * 4)
+        start_expr = self._quote_mi(location)
+        end_expr = self._quote_mi(f"(char *)({location}) + {byte_span}")
+        return self.execute_mi(
+            f"-data-disassemble -s {start_expr} -e {end_expr} -- 0"
         )
 
     def get_threads(self) -> GDBResult:
+        self._require_connected()
         return self.execute_mi("-thread-info")
 
     # ---------------------------------------------------------
@@ -528,9 +577,11 @@ class GDBManager:
     # ---------------------------------------------------------
 
     def get_info(self, topic: str) -> GDBResult:
+        self._check_process()
         return self.execute_command(f"info {topic}")
 
     def get_target_state(self) -> GDBResult:
+        self._require_connected()
         return self.execute_command("info program")
 
     def get_event(self, timeout: float = 0.1) -> Optional[str]:
