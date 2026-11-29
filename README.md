@@ -14,13 +14,13 @@ Model Context Protocol (MCP) server for ARM embedded firmware compilation, ELF i
 ### Option 1: Install from the built wheel (pip)
 
 ```powershell
-python -m pip install dist\embimind_mcp-0.1.0-py3-none-any.whl
+python -m pip install dist\embimind_mcp-0.1.2-py3-none-any.whl
 ```
 
 ### Option 2: Install as an isolated tool with `uv`
 
 ```powershell
-uv tool install .\dist\embimind_mcp-0.1.0-py3-none-any.whl
+uv tool install .\dist\embimind_mcp-0.1.2-py3-none-any.whl
 ```
 
 ### Building from source
