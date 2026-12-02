@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "embimind-mcp"
-version = "1.0.1"
+version = "1.0.2"
 description = "EmbiMind MCP server for ARM embedded firmware compilation, ELF inspection, OpenOCD flashing, and GDB debugging"
 license = "MIT"
 readme = "README.md"
@@ -54,6 +54,7 @@ include = ["embimind_mcp*"]
 embimind_mcp = [
     "command_catalog/*.md",
     "command_catalog/*.json",
+    "data/*.json",
     "skills/*.md",
 ]
 

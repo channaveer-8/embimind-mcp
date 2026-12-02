@@ -9,7 +9,7 @@
     <strong>Compile &bull; Inspect &bull; Flash &bull; Debug</strong> bare-metal ARM firmware in a <strong>closed human-in-the-loop</strong> workflow.
   </p>
   <p>
-    <a href="https://pypi.org/project/embimind-mcp/"><img src="https://img.shields.io/badge/PyPI-v1.0.1-blue.svg" alt="PyPI v1.0.1" /></a>
+    <a href="https://pypi.org/project/embimind-mcp/"><img src="https://img.shields.io/badge/PyPI-v1.0.2-blue.svg" alt="PyPI v1.0.2" /></a>
     <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.13%2B-3776AB.svg" alt="Python 3.13+" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License" /></a>
     <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-STDIO-8A2BE2.svg" alt="MCP STDIO" /></a>

@@ -1,0 +1,20 @@
+{
+    "STM32F411RE": {
+        "debugger": "ST-Link V2",
+        "interface": "interface/stlink.cfg",
+        "target": "target/stm32f4x.cfg",
+        "transport": "swd"
+    },
+    "stm32f411_test": {
+        "debugger": "stlink",
+        "interface": "interface/stlink.cfg",
+        "target": "target/stm32f4x.cfg",
+        "transport": "swd"
+    },
+    "stm32f4discovery": {
+        "debugger": "ST-Link V2",
+        "interface": "interface/stlink.cfg",
+        "target": "target/stm32f4x.cfg",
+        "transport": "swd"
+    }
+}

@@ -10,5 +10,11 @@
         "interface": "interface/stlink.cfg",
         "target": "target/stm32f4x.cfg",
         "transport": "swd"
+    },
+    "stm32f4discovery": {
+        "debugger": "ST-Link V2",
+        "interface": "interface/stlink.cfg",
+        "target": "target/stm32f4x.cfg",
+        "transport": "swd"
     }
 }

@@ -424,8 +424,10 @@ class GDBManager:
 
     def reset(self, halt: bool = True) -> GDBResult:
         self._require_connected()
-        command = "monitor reset halt" if halt else "monitor reset run"
-        return self.execute_command(command)
+        res = self.execute_command("monitor reset halt")
+        if not halt and res.success:
+            return self.execute_mi("-exec-continue")
+        return res
 
     def wait_for_stop(self, timeout: int = 30) -> Optional[str]:
         """
@@ -521,6 +523,13 @@ class GDBManager:
             f"x/{count}{suffix} {address}"
         )
 
+    _GDB_TYPES = {
+        1: "unsigned char",
+        2: "unsigned short",
+        4: "unsigned int",
+        8: "unsigned long long",
+    }
+
     def write_memory(
         self,
         address: str,
@@ -528,12 +537,18 @@ class GDBManager:
         word_size: int = 4,
     ) -> GDBResult:
         self._require_connected()
-        if word_size not in (1, 2, 4, 8):
+        if word_size not in self._GDB_TYPES:
             raise ValueError("word_size must be 1, 2, 4 or 8")
+        addr_str = str(address).strip()
+        val_str = str(value).strip()
+        if not re.fullmatch(r"0x[0-9a-fA-F]+", addr_str):
+            raise ValueError("address must be a literal hexadecimal address")
+        if not re.fullmatch(r"(?:0x[0-9a-fA-F]+|[0-9]+)", val_str):
+            raise ValueError("value must be a literal decimal or hexadecimal integer")
 
+        c_type = self._GDB_TYPES[word_size]
         return self.execute_command(
-            f"set {{unsigned int{word_size * 8}_t}}"
-            f"{address} = {value}"
+            f"set *({c_type} *)({addr_str}) = {val_str}"
         )
 
     def evaluate(self, expression: str) -> GDBResult:

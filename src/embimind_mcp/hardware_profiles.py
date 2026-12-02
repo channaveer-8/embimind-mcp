@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 STM32F411_SECTORS: List[Dict[str, Any]] = [
@@ -80,6 +81,7 @@ _ALIASES: Dict[str, str] = {
     "stm32f411vetx": "STM32F411VETx",
     "stm32f411_test": "STM32F411VETx",
     "stm32f411-discovery": "STM32F411VETx",
+    "stm32f4discovery": "STM32F411VETx",
     "stm32f411re": "STM32F411RE",
     "stm32f411retx": "STM32F411RE",
     "stm32f4x": "STM32F411VETx",
@@ -98,6 +100,39 @@ def get_profile(name_or_board: Optional[str]) -> Optional[Dict[str, Any]]:
         return HARDWARE_PROFILES[alias]
     if "stm32f411" in key.lower():
         return HARDWARE_PROFILES["STM32F411VETx"]
+    return None
+
+
+def resolve_target_profile(board_or_mcu: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Resolve a registered board name, target config, or MCU name to a hardware profile."""
+    profile = get_profile(board_or_mcu)
+    if profile:
+        return profile
+    if not board_or_mcu:
+        return None
+
+    try:
+        from . import target_database
+
+        targets = target_database.load_targets()
+        key_lower = board_or_mcu.strip().lower()
+        entry = targets.get(board_or_mcu.strip())
+        if entry is None:
+            for name, cfg in targets.items():
+                if name.lower() == key_lower:
+                    entry = cfg
+                    break
+        if isinstance(entry, dict):
+            for candidate in (
+                entry.get("mcu"),
+                Path(str(entry.get("target", ""))).stem,
+            ):
+                if candidate:
+                    resolved = get_profile(str(candidate))
+                    if resolved:
+                        return resolved
+    except Exception:
+        pass
     return None
 
 

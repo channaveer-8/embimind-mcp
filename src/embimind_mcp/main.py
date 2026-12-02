@@ -6,12 +6,14 @@ alongside the existing OpenOCD and GDB managers.
 
 from __future__ import annotations
 
+import argparse
 import atexit
 import functools
 import json
 import logging
 import re
 import sys
+from importlib import metadata as importlib_metadata
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 from mcp.server.mcpserver import MCPServer
 
-from embimind_mcp import config, target_database
+from embimind_mcp import __version__, config, target_database
 from embimind_mcp.gdb_manager import GDBManager, GDBResult
 from embimind_mcp.openocd_manager import openocd_manager
 from embimind_mcp.session_manager import TargetLockError, session_manager
@@ -52,7 +54,18 @@ Key operating rules:
 4. Diagnostics: Use triage_cortex_m() and read_memory_batch() for fast single-call target inspection.
 5. Session recovery: Call get_session_state() after compaction or reconnect; use stop_all_sessions() to clean up processes."""
 
-mcp = MCPServer("EmbiMind", instructions=EMBIMIND_INSTRUCTIONS)
+def _get_server_version() -> str:
+    try:
+        return importlib_metadata.version("embimind-mcp")
+    except Exception:
+        return __version__
+
+
+mcp = MCPServer(
+    "EmbiMind",
+    instructions=EMBIMIND_INSTRUCTIONS,
+    version=_get_server_version(),
+)
 
 RESOURCE_DIR = Path(__file__).resolve().parent / "command_catalog"
 SYSTEM_GUIDE_PATH = RESOURCE_DIR / "OPENOCD_AI_SYSTEM_GUIDE.md"
@@ -248,12 +261,7 @@ def get_target_configuration(board_name: str) -> dict:
 @_mcp_tool_boundary
 def list_registered_targets() -> list[str]:
     """List board names registered in targets.json."""
-    path = target_database.TARGETS_FILE
-    if not path.is_file():
-        return []
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError("targets.json must contain a JSON object.")
+    data = target_database.load_targets()
     return sorted(data.keys())
 
 
@@ -579,7 +587,7 @@ def read_memory(address: str, count: int = 1, word_size: int = 4) -> dict:
 
 def _validate_memory_write_address(addr: int) -> None:
     target_key = session_manager.target_mcu or session_manager.board or "STM32F411VETx"
-    profile = hardware_profiles.get_profile(target_key)
+    profile = hardware_profiles.resolve_target_profile(target_key)
     if not profile:
         raise command_validator.EmbiMindError(
             "MEMORY_RANGE_INVALID",
@@ -903,17 +911,25 @@ def create_static_library(
     )
 
 
+def _resolve_elf_arg(elf_path: str | None, elf_file: str | None) -> str:
+    resolved = elf_path or elf_file
+    if not resolved:
+        raise ValueError("Provide elf_path (or deprecated alias elf_file).")
+    return resolved
+
+
 @mcp.tool()
 @_mcp_tool_boundary
 def elf_to_bin(
-    elf_file: str,
+    elf_path: str | None = None,
     output_file: str | None = None,
     flags: list[str] | None = None,
     timeout: int = 60,
+    elf_file: str | None = None,
 ) -> dict:
     """Convert an ELF firmware image into a raw binary."""
     return binary_generator.elf_to_bin(
-        elf_file=elf_file,
+        elf_file=_resolve_elf_arg(elf_path, elf_file),
         output_file=output_file,
         flags=flags,
         timeout=timeout,
@@ -923,14 +939,15 @@ def elf_to_bin(
 @mcp.tool()
 @_mcp_tool_boundary
 def elf_to_hex(
-    elf_file: str,
+    elf_path: str | None = None,
     output_file: str | None = None,
     flags: list[str] | None = None,
     timeout: int = 60,
+    elf_file: str | None = None,
 ) -> dict:
     """Convert an ELF firmware image into Intel HEX format."""
     return binary_generator.elf_to_hex(
-        elf_file=elf_file,
+        elf_file=_resolve_elf_arg(elf_path, elf_file),
         output_file=output_file,
         flags=flags,
         timeout=timeout,
@@ -940,15 +957,18 @@ def elf_to_hex(
 @mcp.tool()
 @_mcp_tool_boundary
 def convert_elf(
-    elf_file: str,
-    output_file: str,
-    output_format: str,
+    elf_path: str | None = None,
+    output_file: str = "",
+    output_format: str = "",
     flags: list[str] | None = None,
     timeout: int = 60,
+    elf_file: str | None = None,
 ) -> dict:
     """Convert an ELF image to a supported objcopy output format."""
+    if not output_file or not output_format:
+        raise ValueError("output_file and output_format are required.")
     return binary_generator.convert_elf(
-        elf_file=elf_file,
+        elf_file=_resolve_elf_arg(elf_path, elf_file),
         output_file=output_file,
         output_format=output_format,
         flags=flags,
@@ -958,39 +978,50 @@ def convert_elf(
 
 @mcp.tool()
 @_mcp_tool_boundary
-def inspect_elf_header(elf_file: str) -> dict:
+def inspect_elf_header(
+    elf_path: str | None = None,
+    elf_file: str | None = None,
+) -> dict:
     """Inspect ELF file header information."""
-    return elf_inspector.inspect_elf_header(elf_file)
+    return elf_inspector.inspect_elf_header(_resolve_elf_arg(elf_path, elf_file))
 
 
 @mcp.tool()
 @_mcp_tool_boundary
-def inspect_elf_sections(elf_file: str, structured: bool = True) -> dict:
+def inspect_elf_sections(
+    elf_path: str | None = None,
+    structured: bool = True,
+    elf_file: str | None = None,
+) -> dict:
     """List sections in an ELF firmware image."""
-    return elf_inspector.inspect_sections(elf_file, structured=structured)
+    return elf_inspector.inspect_sections(_resolve_elf_arg(elf_path, elf_file), structured=structured)
 
 
 @mcp.tool()
 @_mcp_tool_boundary
-def inspect_elf_segments(elf_file: str) -> dict:
+def inspect_elf_segments(
+    elf_path: str | None = None,
+    elf_file: str | None = None,
+) -> dict:
     """Inspect ELF program segments and load information."""
-    return elf_inspector.inspect_segments(elf_file)
+    return elf_inspector.inspect_segments(_resolve_elf_arg(elf_path, elf_file))
 
 
 @mcp.tool()
 @_mcp_tool_boundary
 def inspect_elf_symbols(
-    elf_file: str,
+    elf_path: str | None = None,
     demangle: bool = True,
     only_external: bool = False,
     filter_pattern: str | None = None,
     offset: int = 0,
     max_lines: int = 100,
     structured: bool = True,
+    elf_file: str | None = None,
 ) -> dict:
     """Inspect symbols in an ELF firmware image with filtering and pagination."""
     return elf_inspector.inspect_symbols(
-        elf_file=elf_file,
+        elf_file=_resolve_elf_arg(elf_path, elf_file),
         demangle=demangle,
         only_external=only_external,
         filter_pattern=filter_pattern,
@@ -1003,7 +1034,7 @@ def inspect_elf_symbols(
 @mcp.tool()
 @_mcp_tool_boundary
 def inspect_disassembly(
-    elf_file: str,
+    elf_path: str | None = None,
     source_interleaved: bool = False,
     all_sections: bool = False,
     symbol_name: str | None = None,
@@ -1011,10 +1042,11 @@ def inspect_disassembly(
     stop_address: str | None = None,
     offset: int = 0,
     max_lines: int = 120,
+    elf_file: str | None = None,
 ) -> dict:
     """Disassemble an ELF image with optional symbol/address filtering and pagination."""
     return elf_inspector.inspect_disassembly(
-        elf_file=elf_file,
+        elf_file=_resolve_elf_arg(elf_path, elf_file),
         source_interleaved=source_interleaved,
         all_sections=all_sections,
         symbol_name=symbol_name,
@@ -1027,30 +1059,40 @@ def inspect_disassembly(
 
 @mcp.tool()
 @_mcp_tool_boundary
-def inspect_memory_usage(elf_file: str, structured: bool = True) -> dict:
+def inspect_memory_usage(
+    elf_path: str | None = None,
+    structured: bool = True,
+    elf_file: str | None = None,
+) -> dict:
     """Report ELF section memory usage using the ARM size utility."""
-    return elf_inspector.inspect_memory_usage(elf_file, structured=structured)
+    return elf_inspector.inspect_memory_usage(_resolve_elf_arg(elf_path, elf_file), structured=structured)
 
 
 @mcp.tool()
 @_mcp_tool_boundary
-def inspect_all_elf_headers(elf_file: str) -> dict:
+def inspect_all_elf_headers(
+    elf_path: str | None = None,
+    elf_file: str | None = None,
+) -> dict:
     """Inspect all ELF header and metadata information."""
-    return elf_inspector.inspect_all_headers(elf_file)
+    return elf_inspector.inspect_all_headers(_resolve_elf_arg(elf_path, elf_file))
 
 
 @mcp.tool()
 @_mcp_tool_boundary
 def address_to_source(
-    elf_file: str,
-    addresses: list[str],
+    elf_path: str | None = None,
+    addresses: list[str] | None = None,
     functions: bool = True,
     demangle: bool = True,
     timeout: int = 30,
+    elf_file: str | None = None,
 ) -> dict:
     """Map firmware addresses to source files and line numbers."""
+    if not addresses:
+        raise ValueError("Provide at least one address.")
     return elf_inspector.address_to_source(
-        elf_file=elf_file,
+        elf_file=_resolve_elf_arg(elf_path, elf_file),
         addresses=addresses,
         functions=functions,
         demangle=demangle,
@@ -1152,7 +1194,7 @@ def detect_hardware(board_name: str | None = None) -> dict:
             pass
     session_manager._save_state()
 
-    profile = hardware_profiles.get_profile(detected_mcu or active_board)
+    profile = hardware_profiles.resolve_target_profile(detected_mcu or active_board)
     return {
         "success": detected_mcu is not None,
         "board": active_board,
@@ -1174,7 +1216,7 @@ def detect_hardware(board_name: str | None = None) -> dict:
 def get_target_info(board_name: str | None = None) -> dict:
     """Return hardware profile and memory/capability metadata for a target or board."""
     key = board_name or session_manager.target_mcu or session_manager.board
-    profile = hardware_profiles.get_profile(key)
+    profile = hardware_profiles.resolve_target_profile(key)
     if not profile:
         return command_validator.error_response(
             "TARGET_NOT_FOUND",
@@ -1858,8 +1900,19 @@ def skill_cortex_m_fault_triage(
     )
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     """Run the EmbiMind MCP server over stdio."""
+    parser = argparse.ArgumentParser(
+        prog="embimind-mcp",
+        description="EmbiMind MCP server for ARM embedded firmware compilation, ELF inspection, OpenOCD flashing, and GDB/MI2 debugging.",
+    )
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=f"embimind-mcp {_get_server_version()}",
+    )
+    parser.parse_args(argv)
     _ensure_runtime_ready()
     mcp.run(transport="stdio")
 

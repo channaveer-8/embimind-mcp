@@ -5,6 +5,7 @@ include pyproject.toml
 include setup.py
 recursive-include src/embimind_mcp *.py
 recursive-include src/embimind_mcp/command_catalog *.md *.json
+recursive-include src/embimind_mcp/data *.json
 recursive-include src/embimind_mcp/skills *.md
 prune src/embimind_mcp/binaries
 prune toolchain

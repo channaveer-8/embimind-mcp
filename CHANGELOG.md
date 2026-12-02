@@ -5,6 +5,15 @@ All notable changes to `embimind-mcp` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-02
+
+### Fixed
+- Fixed GDB `write_memory` type cast syntax to use standard C primitive pointer dereferences (`unsigned char`, `unsigned short`, `unsigned int`, `unsigned long long`).
+- Bundled `data/targets.json` inside the Python package so `list_registered_targets()` and `detect_hardware()` work offline in clean wheel installs.
+- Unified board alias resolution (`stm32f4discovery` ↔ `STM32F411VETx`) across `flash_preflight`, `flash_and_verify`, and `write_memory`.
+- Synchronized GDB state on `reset_target(halt=False)` by executing `monitor reset halt` followed by `-exec-continue`.
+- Added `elf_path` parameter support (retaining `elf_file` alias), `--version` / `--help` CLI flags, and `MCPServer(..., version=...)` metadata.
+
 ## [1.0.1] - 2026-12-02
 
 ### Fixed

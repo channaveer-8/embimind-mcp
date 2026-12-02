@@ -285,7 +285,7 @@ def flash_preflight(
             recovery_suggestion="Pass target_name (e.g., STM32F411VETx) or run detect_hardware() first.",
         )
 
-    profile = hardware_profiles.get_profile(target_key)
+    profile = hardware_profiles.resolve_target_profile(target_key)
     if not profile:
         return error_response(
             "TARGET_NOT_FOUND",
@@ -463,7 +463,7 @@ def validate_and_consume_token(
             )
 
         if target_name:
-            profile = hardware_profiles.get_profile(target_name)
+            profile = hardware_profiles.resolve_target_profile(target_name)
             expected_mcu = profile["mcu"] if profile else target_name
             if expected_mcu.upper() != plan["target"]["profile"].upper():
                 return error_response(

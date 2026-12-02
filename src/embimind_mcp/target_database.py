@@ -1,3 +1,4 @@
+import importlib.resources as resources
 import json
 from pathlib import Path
 
@@ -30,6 +31,31 @@ def _resolve_targets_file() -> Path:
 TARGETS_FILE = _resolve_targets_file()
 
 
+def _load_bundled_targets() -> dict:
+    """Load the default targets.json bundled inside the embimind_mcp package."""
+    try:
+        res = resources.files("embimind_mcp").joinpath("data", "targets.json")
+        if res.is_file():
+            data = json.loads(res.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+    except Exception:
+        pass
+    return {}
+
+
+def load_targets() -> dict:
+    """Load registered targets from TARGETS_FILE, merged over bundled data/targets.json."""
+    merged = _load_bundled_targets()
+    if _is_accessible_file(TARGETS_FILE):
+        with TARGETS_FILE.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+            if not isinstance(data, dict):
+                raise ValueError("targets.json must contain a JSON object.")
+            merged.update(data)
+    return merged
+
+
 def update_target(
     board_name: str,
     debugger: str,
@@ -38,11 +64,7 @@ def update_target(
     transport: str = "swd",
 ) -> dict:
     """Save LLM-discovered OpenOCD configuration paths."""
-    targets = {}
-
-    if TARGETS_FILE.exists():
-        with TARGETS_FILE.open("r", encoding="utf-8") as file:
-            targets = json.load(file)
+    targets = load_targets() if TARGETS_FILE.exists() else _load_bundled_targets()
 
     targets[board_name] = {
         "debugger": debugger,
@@ -61,11 +83,9 @@ def update_target(
 
 def verify_target(board_name: str) -> dict:
     """Verify configuration paths against bundled OpenOCD scripts."""
-    if not TARGETS_FILE.exists():
+    targets = load_targets()
+    if not targets:
         raise FileNotFoundError("targets.json not found")
-
-    with TARGETS_FILE.open("r", encoding="utf-8") as file:
-        targets = json.load(file)
 
     if board_name not in targets:
         raise KeyError(f"Board not registered: {board_name}")
