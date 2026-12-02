@@ -3,7 +3,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/channaveer-8/embimind-mcp/master/assets/logo.svg" alt="EmbiMind MCP Logo" width="120" />
   <h1>EmbiMind MCP</h1>
-  <h3><em>Where AI Gets Embedded.</em></h3>
+  <h3><em>Where AI Gets Embedded</em></h3>
   <p>
     Give your AI assistant real hardware hands—without taking yours off the wheel.<br/>
     <strong>Compile &bull; Inspect &bull; Flash &bull; Debug</strong> bare-metal ARM firmware in a <strong>closed human-in-the-loop</strong> workflow.
@@ -18,7 +18,7 @@
 
 ---
 
-## Stop Copy-Pasting Registers. Start Shipping Firmware.
+## The Hardware Bridge
 
 Most AI coding tools stop at the editor. The moment you hit a `HardFault`, a linker overflow, or a stubborn peripheral register, you're back to juggling terminals, OpenOCD scripts, and GDB windows.
 
