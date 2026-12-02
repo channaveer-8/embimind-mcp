@@ -313,6 +313,16 @@ def execute_openocd_command(
     """
     try:
         category, normalized = command_validator.validate_openocd_command(command)
+        lowered_norm = normalized.lower()
+        if lowered_norm == "program" or lowered_norm.startswith(("program ", "flash write_image")):
+            return command_validator.error_response(
+                "APPROVAL_REQUIRED",
+                "Flash programming must go through flash_preflight and flash_and_verify(..., user_approved=true, approval_token=...).",
+                operation="execute_openocd_command",
+                details={"command": normalized, "category": category},
+                recovery_suggestion="Call flash_preflight(elf_path) first, then flash_and_verify(..., user_approved=true, approval_token=...).",
+                requires_approval=True,
+            )
         if category == "destructive" and not user_approved:
             return command_validator.error_response(
                 "APPROVAL_REQUIRED",
@@ -568,11 +578,16 @@ def read_memory(address: str, count: int = 1, word_size: int = 4) -> dict:
 
 
 def _validate_memory_write_address(addr: int) -> None:
-    profile = hardware_profiles.get_profile(
-        session_manager.target_mcu or session_manager.board or "STM32F411VETx"
-    )
+    target_key = session_manager.target_mcu or session_manager.board or "STM32F411VETx"
+    profile = hardware_profiles.get_profile(target_key)
     if not profile:
-        return
+        raise command_validator.EmbiMindError(
+            "MEMORY_RANGE_INVALID",
+            f"No hardware profile available for '{target_key}'; refusing unvalidated memory write.",
+            operation="write_memory",
+            target=str(target_key),
+            recovery_suggestion="Connect and detect a supported target or select a valid board profile first.",
+        )
     for r in profile.get("reserved_regions", []):
         if r["origin"] <= addr < r["end"]:
             raise command_validator.EmbiMindError(
@@ -698,18 +713,18 @@ def execute_gdb_command(
     command: str,
     user_approved: bool = False,
 ) -> dict:
-    """Execute one GDB CLI command through GDB/MI.
+    """Execute one allowlisted GDB CLI command through GDB/MI.
 
-    Potentially destructive commands require user_approved=true after
-    explicit user approval.
+    Potentially destructive or state-changing commands require user_approved=true
+    after explicit user approval. Host shell escapes and scripting are blocked.
     """
-    _validate_single_command(command)
-    if _requires_gdb_approval(command) and not user_approved:
+    category, normalized = command_validator.validate_gdb_command(command)
+    if category == "destructive" and not user_approved:
         raise PermissionError(
             "This GDB command can modify target state or flash. "
             "Obtain explicit user approval, then call again with user_approved=true."
         )
-    return _gdb_result(gdb_manager.execute_command(command))
+    return _gdb_result(gdb_manager.execute_command(normalized))
 
 
 @mcp.tool()
@@ -719,21 +734,13 @@ def execute_gdb_mi_command(
     user_approved: bool = False,
 ) -> dict:
     """Execute a GDB/MI command, for advanced GDB integration."""
-    _validate_single_command(command)
-    normalized = command.strip().lower()
-    if not normalized.startswith("-"):
-        raise ValueError("GDB/MI commands must begin with '-'.")
-    if normalized.startswith((
-        "-interpreter-exec",
-        "-target-download",
-        "-data-write-memory",
-        "-data-write-memory-bytes",
-    )) and not user_approved:
+    category, normalized = command_validator.validate_gdb_mi_command(command)
+    if category == "destructive" and not user_approved:
         raise PermissionError(
             "This MI command can execute arbitrary GDB CLI or modify target state. "
             "Obtain explicit user approval first."
         )
-    return _gdb_result(gdb_manager.execute_mi(command))
+    return _gdb_result(gdb_manager.execute_mi(normalized))
 
 
 
@@ -1442,13 +1449,12 @@ def read_memory_batch(addresses: list[str], word_size: int = 4) -> dict:
             values[addr] = res.output[0] if res.output else None
         return {"success": True, "backend": "gdb", "values": values}
 
-    return {
-        "success": False,
-        "error_code": "OPENOCD_NOT_RUNNING",
-        "message": "Neither OpenOCD nor a connected GDB session is active.",
-        "error": "Neither OpenOCD nor a connected GDB session is active.",
-        "hint": "Call start_openocd(board_name) or connect_gdb() first.",
-    }
+    return command_validator.error_response(
+        "OPENOCD_NOT_RUNNING",
+        "Neither OpenOCD nor a connected GDB session is active.",
+        operation="read_memory_batch",
+        recovery_suggestion="Call start_openocd(board_name) or connect_gdb() first.",
+    )
 
 
 @mcp.tool()
@@ -1465,13 +1471,12 @@ def triage_cortex_m() -> dict:
     }
     ocd_status = openocd_manager.get_openocd_status()
     if not ocd_status["running"]:
-        return {
-            "success": False,
-            "error_code": "OPENOCD_NOT_RUNNING",
-            "message": "OpenOCD is not running.",
-            "error": "OpenOCD is not running.",
-            "hint": "Call start_openocd(board_name) first.",
-        }
+        return command_validator.error_response(
+            "OPENOCD_NOT_RUNNING",
+            "OpenOCD is not running.",
+            operation="triage_cortex_m",
+            recovery_suggestion="Call start_openocd(board_name) first.",
+        )
 
     targets_res = openocd_manager.execute_command("targets")
     snapshot: dict[str, Any] = {

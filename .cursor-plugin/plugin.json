@@ -1,0 +1,15 @@
+{
+  "name": "embimind-mcp",
+  "version": "0.2.0",
+  "description": "ARM embedded firmware compilation, ELF inspection, OpenOCD flashing, and GDB/MI2 debugging.",
+  "author": {
+    "name": "Channaveer",
+    "url": "https://github.com/channaveer-8"
+  },
+  "homepage": "https://github.com/channaveer-8/embimind-mcp",
+  "repository": "https://github.com/channaveer-8/embimind-mcp",
+  "license": "MIT",
+  "logo": "assets/logo.svg",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

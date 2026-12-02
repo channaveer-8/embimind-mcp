@@ -282,9 +282,16 @@ def build_project(
             return True
         return src.stat().st_mtime > obj.stat().st_mtime
 
+    def _obj_path(src: Path) -> Path:
+        try:
+            rel = src.relative_to(root).with_suffix(".o")
+        except ValueError:
+            rel = Path(src.stem + ".o")
+        return out_dir / "obj" / rel
+
     for src_str in info["c_sources"]:
         src = Path(src_str)
-        obj = out_dir / "obj" / (src.stem + ".o")
+        obj = _obj_path(src)
         object_files.append(str(obj))
         if not _needs_rebuild(src, obj):
             skipped_count += 1
@@ -303,7 +310,7 @@ def build_project(
 
     for src_str in info["cpp_sources"]:
         src = Path(src_str)
-        obj = out_dir / "obj" / (src.stem + ".o")
+        obj = _obj_path(src)
         object_files.append(str(obj))
         if not _needs_rebuild(src, obj):
             skipped_count += 1
@@ -324,12 +331,19 @@ def build_project(
     asm_flags.extend(["-x", "assembler-with-cpp"])
     for src_str in info["asm_sources"]:
         src = Path(src_str)
-        obj = out_dir / "obj" / (src.stem + ".o")
+        obj = _obj_path(src)
         object_files.append(str(obj))
         if not _needs_rebuild(src, obj):
             skipped_count += 1
             continue
-        res = compiler.compile_assembly(source=src, output=obj, flags=asm_flags)
+        res = compiler._compile(
+            "gcc",
+            source=src,
+            output=obj,
+            flags=asm_flags,
+            include_dirs=inc_dirs,
+            defines=macro_defs,
+        )
         if res["success"]:
             compiled_count += 1
         else:

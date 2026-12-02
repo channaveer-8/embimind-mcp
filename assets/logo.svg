@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="EMBIMIND Logo">
+  <title>EMBIMIND Monogram Logo</title>
+  <defs>
+    <linearGradient id="eTopGrad" x1="15" y1="62" x2="236" y2="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14A3EE" />
+      <stop offset="50%" stop-color="#0D87EA" />
+      <stop offset="100%" stop-color="#025FEA" />
+    </linearGradient>
+
+    <linearGradient id="eBodyGrad" x1="35" y1="185" x2="242" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#075EE1" />
+      <stop offset="38%" stop-color="#0D8DE8" />
+      <stop offset="64%" stop-color="#48A8EC" />
+      <stop offset="84%" stop-color="#B9D9F2" />
+      <stop offset="100%" stop-color="#EEF3F8" />
+    </linearGradient>
+
+    <linearGradient id="emFoldShadow" x1="195" y1="155" x2="245" y2="65" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#073A69" stop-opacity="0" />
+      <stop offset="38%" stop-color="#073A69" stop-opacity="0.14" />
+      <stop offset="76%" stop-color="#042647" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#031930" stop-opacity="0.50" />
+    </linearGradient>
+
+    <linearGradient id="mMetalGrad" x1="220" y1="22" x2="445" y2="195" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="42%" stop-color="#F6F7F9" />
+      <stop offset="70%" stop-color="#E2E4E8" />
+      <stop offset="88%" stop-color="#C8CBD1" />
+      <stop offset="100%" stop-color="#9699A0" />
+    </linearGradient>
+
+    <linearGradient id="mRightLegGrad" x1="425" y1="45" x2="425" y2="206" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="48%" stop-color="#F2F3F5" />
+      <stop offset="78%" stop-color="#C8C9CE" />
+      <stop offset="100%" stop-color="#8B8E96" />
+    </linearGradient>
+
+    <clipPath id="eLowerStemClip">
+      <path d="M 186,86 L 66,86 C 35,86 15,110 15,142 L 15,200 L 192,201 C 229,201 255,174 255,135 L 255,81.5 L 224.68,56 L 215,69 L 215,136 C 215,152 207,162 192,162 L 56,162 L 56,144 C 56,132 61,124 72,124 L 186,124 Z" />
+    </clipPath>
+  </defs>
+
+  <g id="embimind-monogram" transform="translate(26, 146)">
+    <path id="e-top-swoosh" d="M 15,90
+             C 20,48 49,14 90,14
+             L 236,14
+             L 236,18
+             L 211,49
+             C 208,52 205,53 201,53
+             L 78,53
+             C 53,53 29,66 15,90 Z" fill="url(#eTopGrad)" />
+
+    <path id="e-lower-body" d="M 186,86
+             L 66,86
+             C 35,86 15,110 15,142
+             L 15,200
+             L 192,201
+             C 229,201 255,174 255,135
+             L 255,81.5
+             L 224.68,56
+             L 215,69
+             L 215,136
+             C 215,152 207,162 192,162
+             L 56,162
+             L 56,144
+             C 56,132 61,124 72,124
+             L 186,124 Z" fill="url(#eBodyGrad)" />
+
+    <g clip-path="url(#eLowerStemClip)">
+      <rect x="185" y="52" width="75" height="155" fill="url(#emFoldShadow)" />
+    </g>
+
+    <path id="m-letterform" d="M 224.68,56
+             L 250,22
+             L 332,94
+             L 423,17
+             C 432,10 445,15 445,26
+             L 445,162
+             C 445,167 443,171 439,175
+             L 405,206
+             L 404,84
+             L 331,147
+             L 255,81.5
+             Z" fill="url(#mMetalGrad)" />
+
+    <path id="m-right-leg-shade" d="M 404,84
+             L 405,206
+             L 439,175
+             C 443,171 445,167 445,162
+             L 445,26
+             C 445,15 432,10 423,17
+             L 404,33 Z" fill="url(#mRightLegGrad)" />
+  </g>
+</svg>

@@ -231,3 +231,173 @@ def validate_openocd_command(command: str) -> Tuple[str, str]:
         f"OpenOCD command '{head}' is not in the EmbiMind allowlist. "
         "Use typed tools (halt_target, reset_target, read_memory_batch, flash_and_verify) or allowlisted commands."
     )
+
+
+_GDB_READ_ONLY_COMMANDS = {
+    "info",
+    "backtrace",
+    "bt",
+    "where",
+    "frame",
+    "up",
+    "down",
+    "list",
+    "l",
+    "disassemble",
+    "disas",
+    "x",
+    "print",
+    "p",
+    "ptype",
+    "whatis",
+    "show",
+    "compare-sections",
+    "thread",
+    "threads",
+}
+
+_GDB_APPROVAL_COMMANDS = {
+    "load",
+    "restore",
+    "set",
+    "continue",
+    "c",
+    "step",
+    "s",
+    "next",
+    "n",
+    "finish",
+    "stepi",
+    "si",
+    "nexti",
+    "ni",
+    "break",
+    "b",
+    "hbreak",
+    "watch",
+    "rwatch",
+    "awatch",
+    "delete",
+    "d",
+    "clear",
+    "enable",
+    "disable",
+    "jump",
+}
+
+_GDB_BLOCKED_COMMANDS = {
+    "shell",
+    "!",
+    "python",
+    "pi",
+    "python-interactive",
+    "source",
+    "compile",
+    "eval",
+    "dump",
+    "append",
+    "save",
+    "target",
+    "file",
+    "exec-file",
+    "symbol-file",
+    "add-symbol-file",
+    "core-file",
+}
+
+
+def validate_gdb_command(command: str) -> Tuple[str, str]:
+    """Validate a GDB CLI command against an allowlist.
+
+    Returns (category, normalized_command) where category is
+    'read_only', 'state_changing', or 'destructive'.
+    Raises ValueError or PermissionError when invalid or disallowed.
+    """
+    if not command or not command.strip():
+        raise ValueError("Command cannot be empty.")
+
+    if any(tok in command for tok in ("\n", "\r", ";", "\x1a")):
+        raise ValueError("Submit one command per call; command chaining is not allowed.")
+
+    stripped = command.strip()
+    if stripped.startswith("!"):
+        raise PermissionError("GDB host shell escape '!' is not allowed.")
+
+    parts = stripped.split()
+    head = parts[0].lower()
+
+    if head in _GDB_BLOCKED_COMMANDS:
+        raise PermissionError(
+            f"GDB command '{head}' is not allowed for security reasons."
+        )
+
+    if head == "monitor":
+        if len(parts) < 2:
+            raise ValueError("'monitor' requires an OpenOCD subcommand.")
+        sub_cat, _ = validate_openocd_command(" ".join(parts[1:]))
+        return sub_cat, stripped
+
+    if head in _GDB_READ_ONLY_COMMANDS or head.startswith("x/"):
+        return "read_only", stripped
+
+    if head in _GDB_APPROVAL_COMMANDS:
+        return "destructive", stripped
+
+    raise PermissionError(
+        f"GDB command '{head}' is not in the EmbiMind allowlist. "
+        "Use typed GDB tools or allowlisted inspection/control commands."
+    )
+
+
+_GDB_MI_APPROVAL_PREFIXES = (
+    "-interpreter-exec",
+    "-target-download",
+    "-data-write-memory",
+    "-data-write-memory-bytes",
+    "-file-exec-and-symbols",
+    "-target-select",
+    "-gdb-set",
+    "-gdb-exit",
+)
+
+
+def validate_gdb_mi_command(command: str) -> Tuple[str, str]:
+    """Validate a GDB/MI2 command."""
+    if not command or not command.strip():
+        raise ValueError("Command cannot be empty.")
+
+    if any(tok in command for tok in ("\n", "\r", ";", "\x1a")):
+        raise ValueError("Submit one command per call; command chaining is not allowed.")
+
+    stripped = command.strip()
+    normalized = stripped.lower()
+    if not normalized.startswith("-"):
+        raise ValueError("GDB/MI commands must begin with '-'.")
+
+    if normalized.startswith(_GDB_MI_APPROVAL_PREFIXES):
+        return "destructive", stripped
+
+    return "read_only", stripped
+
+
+_FORBIDDEN_FLAG_PREFIXES = (
+    "-wrapper",
+    "-fplugin",
+    "-B",
+    "@",
+)
+
+
+def validate_toolchain_flags(flags: Optional[list[str] | tuple[str, ...]]) -> list[str]:
+    """Validate compiler/linker/objcopy flags against dangerous driver/plugin options."""
+    validated: list[str] = []
+    for raw in flags or []:
+        flag = str(raw).strip()
+        if not flag:
+            continue
+        if any(tok in flag for tok in ("\n", "\r", "\x00")):
+            raise ValueError("Toolchain flags cannot contain control characters.")
+        if any(flag.startswith(prefix) for prefix in _FORBIDDEN_FLAG_PREFIXES):
+            raise PermissionError(f"Toolchain flag '{flag}' is not permitted.")
+        validated.append(flag)
+    return validated

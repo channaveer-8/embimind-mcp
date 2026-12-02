@@ -45,6 +45,7 @@ class GDBManager:
         self.event_queue = queue.Queue()
 
         self.command_lock = threading.Lock()
+        self._state_lock = threading.Lock()
         self.prompt_event = threading.Event()
 
     # ---------------------------------------------------------
@@ -87,8 +88,9 @@ class GDBManager:
 
             self.response_queue.put(line)
 
-        self.running = False
-        self.connected = False
+        with self._state_lock:
+            self.running = False
+            self.connected = False
 
     def _next_token(self) -> int:
         self.token += 1
@@ -199,22 +201,24 @@ class GDBManager:
                 stream.close()
 
         self.process = None
-        self.running = False
-        self.connected = False
+        with self._state_lock:
+            self.running = False
+            self.connected = False
         self.loaded_elf = None
         self.prompt_event.clear()
 
     def get_status(self) -> dict:
-        running = self.running and self.process is not None and self.process.poll() is None
-        if not running:
-            self.running = False
-            self.connected = False
-        return {
-            "running": running,
-            "pid": self.process.pid if running and self.process else None,
-            "connected": self.connected if running else False,
-            "loaded_elf": self.loaded_elf if running else None,
-        }
+        with self._state_lock:
+            running = self.running and self.process is not None and self.process.poll() is None
+            if not running:
+                self.running = False
+                self.connected = False
+            return {
+                "running": running,
+                "pid": self.process.pid if running and self.process else None,
+                "connected": self.connected if running else False,
+                "loaded_elf": self.loaded_elf if running else None,
+            }
 
     # ---------------------------------------------------------
     # GDB/MI command execution

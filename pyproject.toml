@@ -4,13 +4,24 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "embimind-mcp"
-version = "0.1.2"
+version = "0.2.0"
 description = "EmbiMind MCP server for ARM embedded firmware compilation, ELF inspection, OpenOCD flashing, and GDB debugging"
 license = "MIT"
 readme = "README.md"
 requires-python = ">=3.13"
 authors = [
-    { name = "channaveer-8", email = "channaveer.work@gmail.com" },
+    { name = "Channaveer", email = "channaveer.work@gmail.com" },
+]
+keywords = ["mcp", "embedded", "arm", "cortex-m", "openocd", "gdb", "stm32", "firmware"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Embedded Systems",
+    "Topic :: Software Development :: Debuggers",
 ]
 dependencies = [
     "mcp[cli]>=2.3.0",
@@ -25,6 +36,11 @@ dev = [
 
 [project.scripts]
 embimind-mcp = "embimind_mcp.main:main"
+
+[project.urls]
+Homepage = "https://github.com/channaveer-8/embimind-mcp"
+Repository = "https://github.com/channaveer-8/embimind-mcp"
+Issues = "https://github.com/channaveer-8/embimind-mcp/issues"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

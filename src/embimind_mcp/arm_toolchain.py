@@ -17,6 +17,7 @@ remain the runtime authority for supported options.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from dataclasses import dataclass
@@ -603,6 +604,18 @@ class ToolchainInfo:
 # 2. Paths and executable discovery
 # ---------------------------------------------------------------------------
 
+def _is_windows() -> bool:
+    """Return True when running on Windows."""
+    return os.name == "nt"
+
+
+def _resolve_executable_name(exe_name: str) -> str:
+    """Return the host-appropriate executable filename for a registry entry."""
+    if _is_windows():
+        return exe_name
+    return exe_name[:-4] if exe_name.endswith(".exe") else exe_name
+
+
 def get_toolchain_bin_dir() -> Path:
     """Return the bundled ARM GNU Toolchain bin directory."""
     return (
@@ -629,7 +642,7 @@ def get_executable(
         )
 
     directory = Path(bin_dir).resolve() if bin_dir else get_toolchain_bin_dir()
-    executable = directory / TOOL_REGISTRY[name]["executable"]
+    executable = directory / _resolve_executable_name(TOOL_REGISTRY[name]["executable"])
 
     if not executable.is_file():
         raise ToolchainError(
@@ -660,18 +673,19 @@ def get_available_tools(
     """Return registered executables found in the bundled bin directory."""
     directory = Path(bin_dir).resolve() if bin_dir else get_toolchain_bin_dir()
 
-    return {
-        name: directory / metadata["executable"]
-        for name, metadata in TOOL_REGISTRY.items()
-        if (directory / metadata["executable"]).is_file()
-    }
+    available: Dict[str, Path] = {}
+    for name, metadata in TOOL_REGISTRY.items():
+        candidate = directory / _resolve_executable_name(metadata["executable"])
+        if candidate.is_file():
+            available[name] = candidate
+    return available
 
 
 def get_unregistered_executables(
     bin_dir: Optional[PathLike] = None,
 ) -> List[str]:
     """
-    List .exe files in the toolchain bin directory that are not in the
+    List executable files in the toolchain bin directory that are not in the
     public registry. This includes GCC internal programs and versioned files.
     """
     directory = Path(bin_dir).resolve() if bin_dir else get_toolchain_bin_dir()
@@ -679,15 +693,27 @@ def get_unregistered_executables(
     if not directory.is_dir():
         return []
 
+    if _is_windows():
+        registered_filenames = {
+            _resolve_executable_name(metadata["executable"]).lower()
+            for metadata in TOOL_REGISTRY.values()
+        }
+        return sorted(
+            path.name
+            for path in directory.glob("*.exe")
+            if path.name.lower() not in registered_filenames
+        )
+
     registered_filenames = {
-        metadata["executable"].lower()
+        _resolve_executable_name(metadata["executable"])
         for metadata in TOOL_REGISTRY.values()
     }
-
     return sorted(
         path.name
-        for path in directory.glob("*.exe")
-        if path.name.lower() not in registered_filenames
+        for path in directory.iterdir()
+        if path.is_file()
+        and os.access(path, os.X_OK)
+        and path.name not in registered_filenames
     )
 
 

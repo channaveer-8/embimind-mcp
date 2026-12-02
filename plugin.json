@@ -1,0 +1,21 @@
+{
+  "name": "embimind-mcp",
+  "displayName": "EmbiMind MCP",
+  "version": "0.2.0",
+  "description": "ARM embedded firmware compilation, ELF inspection, OpenOCD flashing, and GDB/MI2 debugging.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Inspect my ARM ELF firmware binary for flash/RAM usage and symbol layout",
+    "Triage a Cortex-M HardFault on my connected STM32 target via OpenOCD and GDB",
+    "Run flash preflight and verify the firmware image on my target board"
+  ],
+  "author": {
+    "name": "Channaveer",
+    "url": "https://github.com/channaveer-8"
+  },
+  "homepage": "https://github.com/channaveer-8/embimind-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/channaveer-8/embimind-mcp"
+  }
+}

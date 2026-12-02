@@ -6,8 +6,10 @@ import hashlib
 import json
 import logging
 import os
+import platform
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import urllib.error
 import urllib.parse
@@ -15,20 +17,27 @@ import urllib.request
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Tuple
+from typing import Dict, Tuple
 
-from . import config
+from . import __version__, config
 
 logger = logging.getLogger(__name__)
 
-# URL of the GitHub release asset (update tag and sha256 if version changes).
-# SHA-256 below was computed from the repository release archive
-# `toolchain-full-v0.1.0.zip` (302,920,281 bytes).
-TOOLCHAIN_ZIP_URL = (
-    "https://github.com/channaveer-8/embimind-mcp/releases/download/v0.1.0/"
-    "toolchain-full-v0.1.0.zip"
+# Release tag and asset metadata for EmbiMind v0.2.0 toolchains.
+TOOLCHAIN_VERSION = "0.2.0"
+TOOLCHAIN_RELEASE_BASE_URL = (
+    f"https://github.com/channaveer-8/embimind-mcp/releases/download/v{TOOLCHAIN_VERSION}/"
 )
-TOOLCHAIN_ZIP_SHA256 = "ca4968f2211890f43eecdfdc1adbf9be553aff14684f9005fd9f2ada52548703"
+
+TOOLCHAIN_WIN_URL = f"{TOOLCHAIN_RELEASE_BASE_URL}toolchain-full-windows-x86_64-v{TOOLCHAIN_VERSION}.zip"
+TOOLCHAIN_WIN_SHA256 = "63bf79c38dd16bdc6820fe1c711ca6096798b970a5cadaebe02f1601b6f0ba30"
+
+TOOLCHAIN_LINUX_URL = f"{TOOLCHAIN_RELEASE_BASE_URL}toolchain-full-linux-x86_64-v{TOOLCHAIN_VERSION}.tar.gz"
+TOOLCHAIN_LINUX_SHA256 = "16d7009f7eb3f350e9ca2d77aa5dac9536f139635d7533b63f5f181faaa0a054"
+
+# Legacy aliases retained for backward compatibility.
+TOOLCHAIN_ZIP_URL = TOOLCHAIN_WIN_URL
+TOOLCHAIN_ZIP_SHA256 = TOOLCHAIN_WIN_SHA256
 
 
 @dataclass(frozen=True)
@@ -44,36 +53,116 @@ class DependencyManifest:
     required_executables: Tuple[str, ...]
     required_directories: Tuple[str, ...]
     version_commands: Tuple[Tuple[str, str], ...]
+    archive_ext: str = ".zip"
 
 
-TOOLCHAIN_MANIFEST = DependencyManifest(
-    tool_name="embimind-toolchain",
-    version="0.1.0",
-    platform="windows-x86_64",
-    download_url=TOOLCHAIN_ZIP_URL,
-    sha256=TOOLCHAIN_ZIP_SHA256,
-    expected_archive_structure=(
-        "toolchain/arm-gnu-toolchain/bin/arm-none-eabi-gcc.exe",
-        "toolchain/openocd/bin/openocd.exe",
-        "toolchain/openocd/openocd/scripts",
+TOOLCHAIN_MANIFESTS: Dict[str, DependencyManifest] = {
+    "windows-x86_64": DependencyManifest(
+        tool_name="embimind-toolchain",
+        version=TOOLCHAIN_VERSION,
+        platform="windows-x86_64",
+        download_url=TOOLCHAIN_WIN_URL,
+        sha256=TOOLCHAIN_WIN_SHA256,
+        archive_ext=".zip",
+        expected_archive_structure=(
+            "toolchain/arm-gnu-toolchain/bin/arm-none-eabi-gcc.exe",
+            "toolchain/openocd/bin/openocd.exe",
+            "toolchain/openocd/openocd/scripts",
+        ),
+        required_executables=(
+            "arm-gnu-toolchain/bin/arm-none-eabi-gcc.exe",
+            "arm-gnu-toolchain/bin/arm-none-eabi-g++.exe",
+            "arm-gnu-toolchain/bin/arm-none-eabi-gdb.exe",
+            "arm-gnu-toolchain/bin/arm-none-eabi-objcopy.exe",
+            "arm-gnu-toolchain/bin/arm-none-eabi-size.exe",
+            "openocd/bin/openocd.exe",
+        ),
+        required_directories=(
+            "openocd/openocd/scripts",
+        ),
+        version_commands=(
+            ("arm-gnu-toolchain/bin/arm-none-eabi-gcc.exe", "--version"),
+            ("arm-gnu-toolchain/bin/arm-none-eabi-gdb.exe", "--version"),
+            ("openocd/bin/openocd.exe", "--version"),
+        ),
     ),
-    required_executables=(
-        "arm-gnu-toolchain/bin/arm-none-eabi-gcc.exe",
-        "arm-gnu-toolchain/bin/arm-none-eabi-g++.exe",
-        "arm-gnu-toolchain/bin/arm-none-eabi-gdb.exe",
-        "arm-gnu-toolchain/bin/arm-none-eabi-objcopy.exe",
-        "arm-gnu-toolchain/bin/arm-none-eabi-size.exe",
-        "openocd/bin/openocd.exe",
+    "linux-x86_64": DependencyManifest(
+        tool_name="embimind-toolchain",
+        version=TOOLCHAIN_VERSION,
+        platform="linux-x86_64",
+        download_url=TOOLCHAIN_LINUX_URL,
+        sha256=TOOLCHAIN_LINUX_SHA256,
+        archive_ext=".tar.gz",
+        expected_archive_structure=(
+            "toolchain/arm-gnu-toolchain/bin/arm-none-eabi-gcc",
+            "toolchain/openocd/bin/openocd",
+            "toolchain/openocd/openocd/scripts",
+        ),
+        required_executables=(
+            "arm-gnu-toolchain/bin/arm-none-eabi-gcc",
+            "arm-gnu-toolchain/bin/arm-none-eabi-g++",
+            "arm-gnu-toolchain/bin/arm-none-eabi-gdb",
+            "arm-gnu-toolchain/bin/arm-none-eabi-objcopy",
+            "arm-gnu-toolchain/bin/arm-none-eabi-size",
+            "openocd/bin/openocd",
+        ),
+        required_directories=(
+            "openocd/openocd/scripts",
+        ),
+        version_commands=(
+            ("arm-gnu-toolchain/bin/arm-none-eabi-gcc", "--version"),
+            ("arm-gnu-toolchain/bin/arm-none-eabi-gdb", "--version"),
+            ("openocd/bin/openocd", "--version"),
+        ),
     ),
-    required_directories=(
-        "openocd/openocd/scripts",
-    ),
-    version_commands=(
-        ("arm-gnu-toolchain/bin/arm-none-eabi-gcc.exe", "--version"),
-        ("arm-gnu-toolchain/bin/arm-none-eabi-gdb.exe", "--version"),
-        ("openocd/bin/openocd.exe", "--version"),
-    ),
-)
+}
+
+
+def get_host_platform() -> str:
+    """Return normalized ``<os>-<arch>`` key for the current host."""
+    sys_name = platform.system().strip().lower()
+    machine = platform.machine().strip().lower()
+
+    os_map = {
+        "windows": "windows",
+        "linux": "linux",
+    }
+    arch_map = {
+        "amd64": "x86_64",
+        "x86_64": "x86_64",
+        "x64": "x86_64",
+    }
+
+    norm_os = os_map.get(sys_name)
+    norm_arch = arch_map.get(machine)
+    if norm_os and norm_arch:
+        key = f"{norm_os}-{norm_arch}"
+        if key in TOOLCHAIN_MANIFESTS:
+            return key
+
+    supported = ", ".join(sorted(TOOLCHAIN_MANIFESTS))
+    raise RuntimeError(
+        f"Unsupported host platform {platform.system()}-{platform.machine()}. "
+        f"Supported platforms: {supported}. "
+        "You can still point EMBIMIND_TOOLCHAIN_DIR to a local ARM GNU + OpenOCD installation."
+    )
+
+
+def get_toolchain_manifest(host_platform: str | None = None) -> DependencyManifest:
+    """Return the :class:`DependencyManifest` for *host_platform* (or current host)."""
+    key = host_platform or get_host_platform()
+    if key not in TOOLCHAIN_MANIFESTS:
+        supported = ", ".join(sorted(TOOLCHAIN_MANIFESTS))
+        raise RuntimeError(
+            f"Unsupported toolchain platform {key!r}. Supported: {supported}."
+        )
+    return TOOLCHAIN_MANIFESTS[key]
+
+
+try:
+    TOOLCHAIN_MANIFEST = get_toolchain_manifest()
+except RuntimeError:
+    TOOLCHAIN_MANIFEST = TOOLCHAIN_MANIFESTS["windows-x86_64"]
 
 
 def ensure_app_directories(base_dir: Path | None = None) -> Path:
@@ -84,9 +173,13 @@ def ensure_app_directories(base_dir: Path | None = None) -> Path:
 
     config_file = root / "config" / "config.json"
     if not config_file.exists():
+        try:
+            manifest = get_toolchain_manifest()
+        except RuntimeError:
+            manifest = TOOLCHAIN_MANIFEST
         default_config = {
-            "toolchain_version": TOOLCHAIN_MANIFEST.version,
-            "platform": TOOLCHAIN_MANIFEST.platform,
+            "toolchain_version": manifest.version,
+            "platform": manifest.platform,
             "toolchain_dir": str(root / "toolchain"),
         }
         config_file.write_text(json.dumps(default_config, indent=2), encoding="utf-8")
@@ -128,12 +221,45 @@ def safe_extract_zip(zip_path: Path, dest_dir: Path) -> None:
         zf.extractall(dest_root)
 
 
+def safe_extract_tar(archive_path: Path, dest_dir: Path) -> None:
+    """Extract a ``.tar.gz`` / ``.tar.xz`` archive into *dest_dir* safely."""
+    dest_root = dest_dir.resolve()
+    dest_root.mkdir(parents=True, exist_ok=True)
+
+    with tarfile.open(archive_path, "r:*") as tf:
+        for member in tf.getmembers():
+            member_name = member.name
+            if member_name.startswith(("/", "\\")) or (
+                len(member_name) >= 2 and member_name[1] == ":"
+            ):
+                raise RuntimeError(f"Unsafe absolute path in archive: {member_name!r}")
+
+            if ".." in Path(member_name).parts:
+                raise RuntimeError(f"Unsafe path traversal entry in archive: {member_name!r}")
+
+        tf.extractall(dest_root, filter="data")
+
+
+def safe_extract_archive(archive_path: Path, dest_dir: Path) -> None:
+    """Extract a ``.zip`` or ``.tar.*`` archive into *dest_dir* safely."""
+    name_lower = archive_path.name.lower()
+    if name_lower.endswith(".zip"):
+        safe_extract_zip(archive_path, dest_dir)
+    elif name_lower.endswith((".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar")):
+        safe_extract_tar(archive_path, dest_dir)
+    else:
+        raise RuntimeError(f"Unsupported toolchain archive format: {archive_path.name}")
+
+
 def validate_toolchain_layout(
     tc_dir: Path,
-    manifest: DependencyManifest = TOOLCHAIN_MANIFEST,
+    manifest: DependencyManifest | None = None,
     run_version_checks: bool = True,
 ) -> None:
     """Validate that *tc_dir* contains all required files and runnable tools."""
+    if manifest is None:
+        manifest = get_toolchain_manifest()
+
     if not tc_dir.is_dir():
         raise RuntimeError(f"Toolchain directory does not exist: {tc_dir}")
 
@@ -196,7 +322,7 @@ def download_file(
     try:
         request = urllib.request.Request(
             url,
-            headers={"User-Agent": "embimind-mcp/0.1.0"},
+            headers={"User-Agent": f"embimind-mcp/{__version__}"},
         )
         hasher = hashlib.sha256()
         total_bytes = 0
@@ -269,49 +395,60 @@ def _atomic_install_directory(source_dir: Path, target_dir: Path) -> None:
             shutil.rmtree(backup_dir, ignore_errors=True)
 
 
+def _archive_extension_for_url(url: str, default_ext: str) -> str:
+    """Infer archive extension from *url*, falling back to *default_ext*."""
+    path_lower = urllib.parse.urlparse(url).path.lower()
+    for ext in (".tar.gz", ".tar.xz", ".tgz", ".txz", ".zip", ".tar"):
+        if path_lower.endswith(ext):
+            return ext
+    return default_ext
+
+
 def _ensure_toolchain(force: bool = False) -> Path:
     """Ensure a validated ARM GNU + OpenOCD toolchain is available at runtime.
 
     1. Checks if an already-configured toolchain directory is valid (using
        required-file checks and ``--version`` execution).
-    2. Otherwise downloads the pinned archive over HTTPS into ``cache/``,
-       verifies its SHA-256 checksum, safely extracts it into a temporary
-       staging directory, validates all binaries, and atomically moves it into
-       ``%LOCALAPPDATA%\\EmbiMind\\toolchain``.
+    2. Otherwise downloads the pinned platform archive over HTTPS into
+       ``cache/``, verifies its SHA-256 checksum, safely extracts it into a
+       temporary staging directory, validates all binaries, and atomically
+       moves it into ``<app_dir>/toolchain``.
     """
     app_dir = ensure_app_directories()
     config.refresh_paths()
+    manifest = get_toolchain_manifest()
 
     current_tc = config.TOOLCHAIN_DIR
     if not force:
         try:
-            validate_toolchain_layout(current_tc, run_version_checks=True)
+            validate_toolchain_layout(current_tc, manifest=manifest, run_version_checks=True)
             return current_tc
         except RuntimeError as exc:
             logger.info("Toolchain validation at %s failed (%s); provisioning...", current_tc, exc)
 
-    url = os.environ.get("EMBIMIND_TOOLCHAIN_URL", TOOLCHAIN_MANIFEST.download_url)
-    expected_sha = os.environ.get("EMBIMIND_TOOLCHAIN_SHA256", TOOLCHAIN_MANIFEST.sha256)
+    url = os.environ.get("EMBIMIND_TOOLCHAIN_URL", manifest.download_url)
+    expected_sha = os.environ.get("EMBIMIND_TOOLCHAIN_SHA256", manifest.sha256)
+    archive_ext = _archive_extension_for_url(url, manifest.archive_ext)
 
     cache_dir = app_dir / "cache"
-    zip_path = cache_dir / f"toolchain-full-v{TOOLCHAIN_MANIFEST.version}.zip"
+    archive_path = cache_dir / f"toolchain-full-{manifest.platform}-v{manifest.version}{archive_ext}"
     target_tc_dir = app_dir / "toolchain"
     staging_dir = Path(tempfile.mkdtemp(prefix="toolchain-staging-", dir=app_dir))
 
     try:
-        if zip_path.is_file() and expected_sha:
-            if compute_sha256(zip_path) != expected_sha.strip().lower():
-                zip_path.unlink(missing_ok=True)
+        if archive_path.is_file() and expected_sha:
+            if compute_sha256(archive_path) != expected_sha.strip().lower():
+                archive_path.unlink(missing_ok=True)
 
-        if not zip_path.is_file():
-            logger.info("Downloading EmbiMind toolchain from %s ...", url)
-            download_file(url, zip_path, expected_sha256=expected_sha, timeout=60)
+        if not archive_path.is_file():
+            logger.info("Downloading EmbiMind toolchain (%s) from %s ...", manifest.platform, url)
+            download_file(url, archive_path, expected_sha256=expected_sha, timeout=60)
 
         logger.info("Extracting toolchain archive ...")
-        safe_extract_zip(zip_path, staging_dir)
+        safe_extract_archive(archive_path, staging_dir)
 
         payload_dir = _resolve_extracted_payload(staging_dir)
-        validate_toolchain_layout(payload_dir, run_version_checks=True)
+        validate_toolchain_layout(payload_dir, manifest=manifest, run_version_checks=True)
 
         _atomic_install_directory(payload_dir, target_tc_dir)
         config.refresh_paths()
@@ -319,4 +456,4 @@ def _ensure_toolchain(force: bool = False) -> Path:
         return target_tc_dir
     finally:
         shutil.rmtree(staging_dir, ignore_errors=True)
-        zip_path.unlink(missing_ok=True)
+        archive_path.unlink(missing_ok=True)

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Dict, Optional, Sequence, Union
 
 from .arm_toolchain import run_tool
+from .command_validator import validate_toolchain_flags
 
 PathLike = Union[str, Path]
 MAX_OUTPUT_CHARS = 4000
@@ -32,7 +33,7 @@ def _run_objcopy(
     output_path = Path(output_file).expanduser().resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    arguments = [str(flag) for flag in (flags or [])]
+    arguments = validate_toolchain_flags(flags)
     arguments.extend(["-O", output_format, str(elf_path), str(output_path)])
 
     result = run_tool(

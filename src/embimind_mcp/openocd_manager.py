@@ -1,5 +1,6 @@
 
 import json
+import os
 import socket
 import threading
 import time
@@ -14,9 +15,11 @@ class OpenOCDManager:
 
     def __init__(self):
         self.rpc_host = "127.0.0.1"
-        self.rpc_port = 6666
+        env_port = os.environ.get("EMBIMIND_OPENOCD_PORT", "6666")
+        self.rpc_port = int(env_port) if env_port.isdigit() else 6666
         self.rpc_socket = None
         self.rpc_lock = threading.Lock()
+        self._catalogue_cache: dict | None = None
         self.current_board: str | None = None
         self.current_interface: str | None = None
         self.current_target_config: str | None = None
@@ -167,10 +170,9 @@ class OpenOCDManager:
         if not command or not command.strip():
             raise ValueError("Command cannot be empty")
 
-        if self.rpc_socket is None:
-            self._connect_rpc()
-
         with self.rpc_lock:
+            if self.rpc_socket is None:
+                self._connect_rpc()
             try:
                 self.rpc_socket.sendall(
                     command.encode("utf-8") + b"\x1a"
@@ -253,8 +255,10 @@ class OpenOCDManager:
         if not query or not query.strip():
             raise ValueError("Search query cannot be empty")
 
-        with self.catalogue_path.open("r", encoding="utf-8") as file:
-            catalogue = json.load(file)
+        if self._catalogue_cache is None:
+            with self.catalogue_path.open("r", encoding="utf-8") as file:
+                self._catalogue_cache = json.load(file)
+        catalogue = self._catalogue_cache
 
         query = query.lower().strip()
 

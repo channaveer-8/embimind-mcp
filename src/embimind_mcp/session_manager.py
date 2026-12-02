@@ -187,21 +187,24 @@ class SessionManager:
     # --------------------------------
 
     def start_openocd(self, command):
-        """Start OpenOCD in a separate console."""
+        """Start OpenOCD in a detached process without inheriting MCP STDIO."""
 
         if self.is_running(self.openocd):
             raise RuntimeError("OpenOCD is already running")
 
-        creation_flags = (
-            subprocess.CREATE_NEW_CONSOLE
-            if os.name == "nt"
-            else 0
-        )
-
-        self.openocd = subprocess.Popen(
-            command,
-            creationflags=creation_flags
-        )
+        if os.name == "nt":
+            self.openocd = subprocess.Popen(
+                command,
+                creationflags=subprocess.CREATE_NEW_CONSOLE,
+            )
+        else:
+            self.openocd = subprocess.Popen(
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
         self._save_state()
 
         return self.openocd.pid

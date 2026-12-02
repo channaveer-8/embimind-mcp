@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.channaveer-8/embimind-mcp",
+  "title": "EmbiMind MCP",
+  "description": "ARM embedded firmware compilation, ELF inspection, OpenOCD flashing, and GDB/MI2 debugging MCP server.",
+  "repository": {
+    "url": "https://github.com/channaveer-8/embimind-mcp",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "embimind-mcp",
+      "version": "0.2.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

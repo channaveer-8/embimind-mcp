@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to `embimind-mcp` will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.2.0] - 2026-12-02
+
+### Added
+- Runtime toolchain provisioning for Windows `x86_64` and Linux `x86_64` with HTTPS download and SHA-256 verification.
+- Plan-bound `flash_preflight` approval tokens (`approval_token`) and `flash_and_verify` atomic OpenOCD programming.
+- Hardware profile registry (`hardware_profiles.py`), `detect_hardware`, `get_target_info`, `get_memory_map`, and `triage_cortex_m`.
+- Project discovery (`inspect_project`) and incremental build support (`build_project`) for STM32CubeIDE `.cproject`, CMake, Makefile, and bare-metal layouts.
+- Strict OpenOCD Tcl and GDB CLI/MI2 command allowlisting in `command_validator.py`.
+- Bundled embedded engineering skills and MCP prompt/resource templates.
+
+### Security
+- Blocked host shell escapes (`shell`, `!`, `python`, `source`) in `execute_gdb_command`.
+- Enforced fail-closed memory write address validation in `write_memory`.
+- Validated compiler/linker/objcopy flags against dangerous GCC driver/plugin options.
+- Detached OpenOCD `stdout`/`stderr` on POSIX so MCP STDIO JSON-RPC is never corrupted.

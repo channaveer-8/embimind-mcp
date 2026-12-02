@@ -1,0 +1,18 @@
+{
+  "name": "embimind-marketplace",
+  "owner": {
+    "name": "Channaveer",
+    "url": "https://github.com/channaveer-8"
+  },
+  "plugins": [
+    {
+      "name": "embimind-mcp",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/channaveer-8/embimind-mcp"
+      },
+      "description": "ARM embedded firmware compilation, ELF inspection, OpenOCD flashing, and GDB/MI2 debugging.",
+      "version": "0.2.0"
+    }
+  ]
+}

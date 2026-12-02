@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Union
 
 from .arm_toolchain import run_tool
+from .command_validator import validate_toolchain_flags
 
 PathLike = Union[str, Path]
 MAX_OUTPUT_CHARS = 4000
@@ -66,7 +67,7 @@ def link_elf(
     output_path = Path(output).expanduser().resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    arguments = [str(flag) for flag in (flags or [])]
+    arguments = validate_toolchain_flags(flags)
 
     if linker_script is not None:
         script = Path(linker_script).expanduser().resolve()

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "embimind-mcp": {
+      "command": "uvx",
+      "args": ["embimind-mcp"]
+    }
+  }
+}

@@ -276,11 +276,20 @@ def flash_preflight(
         )
 
     path = Path(canonical_path)
-    profile = hardware_profiles.get_profile(target_name or detected_mcu or "STM32F411VETx")
+    target_key = target_name or detected_mcu
+    if not target_key:
+        return error_response(
+            "TARGET_NOT_FOUND",
+            "No target_name provided and no hardware target has been detected.",
+            operation="flash_preflight",
+            recovery_suggestion="Pass target_name (e.g., STM32F411VETx) or run detect_hardware() first.",
+        )
+
+    profile = hardware_profiles.get_profile(target_key)
     if not profile:
         return error_response(
             "TARGET_NOT_FOUND",
-            f"No hardware profile found for '{target_name or detected_mcu}'.",
+            f"No hardware profile found for '{target_key}'.",
             operation="flash_preflight",
             recovery_suggestion="Use a supported target profile such as STM32F411VETx.",
         )
