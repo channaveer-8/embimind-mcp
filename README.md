@@ -1,19 +1,65 @@
 <!-- mcp-name: io.github.channaveer-8/embimind-mcp -->
 
-# EmbiMind MCP
+<div align="center">
+  <img src="assets/logo.svg" alt="EmbiMind MCP Logo" width="120" />
+  <h1>EmbiMind MCP</h1>
+  <h3><em>Where AI Gets Embedded.</em></h3>
+  <p>
+    Give your AI assistant real hardware hands—without taking yours off the wheel.<br/>
+    <strong>Compile &bull; Inspect &bull; Flash &bull; Debug</strong> bare-metal ARM firmware in a <strong>closed human-in-the-loop</strong> workflow.
+  </p>
+  <p>
+    <a href="https://pypi.org/project/embimind-mcp/"><img src="https://img.shields.io/badge/PyPI-v1.0.0-blue.svg" alt="PyPI v1.0.0" /></a>
+    <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.13%2B-3776AB.svg" alt="Python 3.13+" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License" /></a>
+    <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-STDIO-8A2BE2.svg" alt="MCP STDIO" /></a>
+  </p>
+</div>
 
-Model Context Protocol (MCP) server for ARM embedded firmware compilation, ELF inspection, OpenOCD target control, and GDB debugging.
+---
 
-## Features
+## Stop Copy-Pasting Registers. Start Shipping Firmware.
 
-- **ARM GNU Toolchain**: Compile C/C++, link ELF images, generate `.bin`/`.hex` outputs, and inspect ELF headers, sections, symbols, memory usage, and disassembly.
-- **OpenOCD Integration**: Search bundled OpenOCD target/interface configs, register boards, start/stop OpenOCD, and execute Tcl RPC commands with safety approval gates.
-- **GDB/MI2 Debugging**: Persistent ARM GDB session for symbol loading, flashing, verification, breakpoints, watchpoints, register/memory inspection, and execution control.
-- **Runtime Toolchain Provisioning**: Lightweight Python package that provisions the ARM GNU Toolchain and OpenOCD into `%LOCALAPPDATA%\EmbiMind\toolchain` on Windows (or platform toolchain directories) on first MCP server startup.
+Most AI coding tools stop at the editor. The moment you hit a `HardFault`, a linker overflow, or a stubborn peripheral register, you're back to juggling terminals, OpenOCD scripts, and GDB windows.
 
-## Installation
+**EmbiMind MCP** connects your AI IDE directly to your **ARM GNU Toolchain**, **OpenOCD**, and **GDB/MI2**—turning your assistant into an embedded co-pilot that stays **strictly under your command**.
 
-### Recommended: Run via `uvx` (zero-install)
+- **Zero Guesswork**: Inspects real ELF sections, memory maps, and Cortex-M fault registers (`CFSR`, `HFSR`, `MMFAR`, `BFAR`).
+- **Closed Human-in-the-Loop**: AI prepares the plan; **you** approve every flash erase, target reset, and memory write.
+- **Zero Setup Friction**: One command (`uvx embimind-mcp`) auto-provisions the verified ARM toolchain and OpenOCD.
+
+---
+
+## How the Closed Human-in-the-Loop Works
+
+```mermaid
+flowchart LR
+    A["1. AI Diagnoses & Prepares<br/>(flash_preflight / triage_cortex_m)"] --> B["2. SHA-256 Plan Token<br/>(Exact Sectors & Memory Bounds)"]
+    B --> C{"3. Human Approval Gate<br/>(user_approved=true)"}
+    C -- Approved --> D["4. Atomic Flash & Verify<br/>(flash_and_verify + Reset)"]
+    C -- Rejected --> A
+    D --> E["5. Live GDB/MI2 Debug<br/>(Breakpoints, Registers, Memory)"]
+    E --> A
+```
+
+Every destructive operation is **plan-bound and fail-closed**—no silent flashes, no unvalidated memory writes, and no host shell escapes.
+
+---
+
+## What It Brings to Your Bench
+
+| | Capability | What Your AI Can Do |
+| :--- | :--- | :--- |
+| **Build & Analyze** | ARM GNU Toolchain | Compile C/C++/ASM, link ELFs, generate `.bin`/`.hex`, and audit Flash/RAM usage & disassembly. |
+| **Target Control** | OpenOCD Tcl RPC | Discover board configs, connect SWD/JTAG probes, and run allowlisted target commands. |
+| **Live Debugging** | Persistent GDB/MI2 | Set hardware breakpoints/watchpoints, step instructions, read memory batches, and inspect call stacks. |
+| **Fault Triage** | Cortex-M Diagnostics | Capture `CPUID`, `ICSR`, `CFSR`, `HFSR`, `MMFAR`, `BFAR`, and core registers in a single call. |
+
+---
+
+## 30-Second Setup
+
+Add `embimind-mcp` to **Claude Code**, **Cursor**, **Codex**, **Antigravity**, or **Gemini CLI**:
 
 ```json
 {
@@ -26,66 +72,37 @@ Model Context Protocol (MCP) server for ARM embedded firmware compilation, ELF i
 }
 ```
 
-### Install with `pip` or `uv tool`
+Or install globally with `pip` / `uv`:
 
 ```bash
 pip install embimind-mcp
-```
-
-or:
-
-```bash
+# or
 uv tool install embimind-mcp
 ```
 
-### Building from source
+> On first launch, `embimind-mcp` verifies and provisions the ARM GNU Toolchain and OpenOCD over HTTPS with SHA-256 verification. All logs go to `stderr` so MCP STDIO stays clean.
 
-```bash
-python -m build --no-isolation
-```
+---
 
-## AI IDE / MCP Client Configuration
+## Supported Platforms & Configuration
 
-Add `embimind-mcp` as a STDIO MCP server in your AI IDE (Claude Code, Cursor, Codex, Antigravity, or Gemini CLI):
-
-```json
-{
-  "mcpServers": {
-    "embimind-mcp": {
-      "command": "uvx",
-      "args": ["embimind-mcp"]
-    }
-  }
-}
-```
-
-On first launch, `embimind-mcp` verifies or provisions the ARM GNU Toolchain and OpenOCD (using HTTPS + SHA-256 verification) with all diagnostics sent to `stderr` so `stdout` remains clean for MCP STDIO communication.
-
-## Supported Platforms & Hardware
-
-- **Host OS / Architecture**: Windows `x86_64` and Linux `x86_64` (auto-provisioned). macOS / ARM64 hosts are supported when `EMBIMIND_TOOLCHAIN_DIR` points to a local ARM GNU + OpenOCD installation.
+- **Host OS**: Windows `x86_64` and Linux `x86_64` (auto-provisioned). macOS / ARM64 supported via `EMBIMIND_TOOLCHAIN_DIR`.
 - **Python**: `>=3.13`
 - **Target Hardware**: ARM Cortex-M targets via OpenOCD + GDB/MI2, with built-in memory-map profiles for `STM32F411VETx` and `STM32F411RE`.
 
-## Environment Variables
+<details>
+<summary><strong>Environment Variables &amp; Troubleshooting</strong></summary>
 
 | Variable | Description | Default |
 | :--- | :--- | :--- |
 | `EMBIMIND_APP_DIR` | Override per-user app/data/toolchain directory | `%LOCALAPPDATA%\EmbiMind` (Win) / `~/.local/share/EmbiMind` (Linux) |
-| `EMBIMIND_TOOLCHAIN_DIR` | Use a pre-installed local ARM GNU + OpenOCD directory (offline/air-gapped) | `<EMBIMIND_APP_DIR>/toolchain` |
-| `EMBIMIND_TOOLCHAIN_URL` | Override toolchain archive download URL (HTTPS only) | GitHub Release `v0.2.0` asset |
+| `EMBIMIND_TOOLCHAIN_DIR` | Use a local ARM GNU + OpenOCD directory (offline/air-gapped) | `<EMBIMIND_APP_DIR>/toolchain` |
+| `EMBIMIND_TOOLCHAIN_URL` | Override toolchain archive download URL (HTTPS only) | GitHub Release `v1.0.0` asset |
 | `EMBIMIND_TOOLCHAIN_SHA256` | Expected SHA-256 checksum for custom toolchain archive | Pinned release SHA-256 |
 | `EMBIMIND_OPENOCD_PORT` | Override OpenOCD Tcl RPC port | `6666` |
 
-## Safety & Approval Model
+- **Offline / air-gapped setup**: Point `EMBIMIND_TOOLCHAIN_DIR` to a folder containing `arm-gnu-toolchain/bin/` and `openocd/bin/`.
+- **Linux USB permissions**: Install `udev` rules for ST-Link/CMSIS-DAP and add your user to `plugdev`.
+- **Port 6666 conflict**: Set `EMBIMIND_OPENOCD_PORT` or call `stop_all_sessions()`.
 
-EmbiMind enforces explicit user-approval gates on destructive or state-changing hardware operations:
-- **Flashing**: Always run `flash_preflight(elf_path, target_name=...)` first to validate ELF segments against the target memory map and obtain a plan-bound `approval_token`, then call `flash_and_verify(..., user_approved=true, approval_token=...)`.
-- **Memory writes & resets**: `write_memory` and `reset_target` require `user_approved=true` and validate addresses against RAM/peripheral/PPB bounds.
-- **Command allowlisting**: `execute_openocd_command` and `execute_gdb_command` enforce strict allowlists and block command chaining and host shell escapes (`shell`, `!`, `python`, `source`).
-
-## Troubleshooting
-
-- **Toolchain download fails / offline environment**: Set `EMBIMIND_TOOLCHAIN_DIR` to a directory containing `arm-gnu-toolchain/bin/` and `openocd/bin/`.
-- **USB / ST-Link not detected on Linux**: Ensure `udev` rules for ST-Link/CMSIS-DAP are installed and your user is in `plugdev`.
-- **Port 6666 already in use**: Set `EMBIMIND_OPENOCD_PORT` to a free local port or run `stop_all_sessions()`.
+</details>

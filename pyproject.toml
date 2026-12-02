@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "embimind-mcp"
-version = "0.2.0"
+version = "1.0.0"
 description = "EmbiMind MCP server for ARM embedded firmware compilation, ELF inspection, OpenOCD flashing, and GDB debugging"
 license = "MIT"
 readme = "README.md"
@@ -14,7 +14,7 @@ authors = [
 ]
 keywords = ["mcp", "embedded", "arm", "cortex-m", "openocd", "gdb", "stm32", "firmware"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",

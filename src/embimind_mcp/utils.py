@@ -23,8 +23,8 @@ from . import __version__, config
 
 logger = logging.getLogger(__name__)
 
-# Release tag and asset metadata for EmbiMind v0.2.0 toolchains.
-TOOLCHAIN_VERSION = "0.2.0"
+# Release tag and asset metadata for EmbiMind v1.0.0 toolchains.
+TOOLCHAIN_VERSION = "1.0.0"
 TOOLCHAIN_RELEASE_BASE_URL = (
     f"https://github.com/channaveer-8/embimind-mcp/releases/download/v{TOOLCHAIN_VERSION}/"
 )
@@ -33,7 +33,7 @@ TOOLCHAIN_WIN_URL = f"{TOOLCHAIN_RELEASE_BASE_URL}toolchain-full-windows-x86_64-
 TOOLCHAIN_WIN_SHA256 = "63bf79c38dd16bdc6820fe1c711ca6096798b970a5cadaebe02f1601b6f0ba30"
 
 TOOLCHAIN_LINUX_URL = f"{TOOLCHAIN_RELEASE_BASE_URL}toolchain-full-linux-x86_64-v{TOOLCHAIN_VERSION}.tar.gz"
-TOOLCHAIN_LINUX_SHA256 = "16d7009f7eb3f350e9ca2d77aa5dac9536f139635d7533b63f5f181faaa0a054"
+TOOLCHAIN_LINUX_SHA256 = "213fbae5ba3cbfb5d8a0a2329e841aad99aac9350749652db6a2169e4382f609"
 
 # Legacy aliases retained for backward compatibility.
 TOOLCHAIN_ZIP_URL = TOOLCHAIN_WIN_URL

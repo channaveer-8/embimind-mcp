@@ -20,7 +20,7 @@ import tarfile
 import zipfile
 from pathlib import Path
 
-DEFAULT_VERSION = "0.2.0"
+DEFAULT_VERSION = "1.0.0"
 
 WIN_GCC_GLOB = "arm-gnu-toolchain-*-arm-none-eabi.zip"
 WIN_OPENOCD_GLOB = "xpack-openocd-*-win32-x64.zip"
