@@ -3,6 +3,13 @@
   "name": "io.github.channaveer-8/embimind-mcp",
   "title": "EmbiMind MCP",
   "description": "ARM embedded firmware compilation, ELF inspection, OpenOCD flashing, and GDB/MI2 debugging MCP server.",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/channaveer-8/embimind-mcp/master/assets/logo.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
   "repository": {
     "url": "https://github.com/channaveer-8/embimind-mcp",
     "source": "github"
