@@ -5,6 +5,11 @@ All notable changes to `embimind-mcp` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-02
+
+### Fixed
+- Use absolute `raw.githubusercontent.com` URL for the logo in `README.md` so it renders on PyPI as well as GitHub.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added

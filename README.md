@@ -1,7 +1,7 @@
 <!-- mcp-name: io.github.channaveer-8/embimind-mcp -->
 
 <div align="center">
-  <img src="assets/logo.svg" alt="EmbiMind MCP Logo" width="120" />
+  <img src="https://raw.githubusercontent.com/channaveer-8/embimind-mcp/master/assets/logo.svg" alt="EmbiMind MCP Logo" width="120" />
   <h1>EmbiMind MCP</h1>
   <h3><em>Where AI Gets Embedded.</em></h3>
   <p>
@@ -9,7 +9,7 @@
     <strong>Compile &bull; Inspect &bull; Flash &bull; Debug</strong> bare-metal ARM firmware in a <strong>closed human-in-the-loop</strong> workflow.
   </p>
   <p>
-    <a href="https://pypi.org/project/embimind-mcp/"><img src="https://img.shields.io/badge/PyPI-v1.0.0-blue.svg" alt="PyPI v1.0.0" /></a>
+    <a href="https://pypi.org/project/embimind-mcp/"><img src="https://img.shields.io/badge/PyPI-v1.0.1-blue.svg" alt="PyPI v1.0.1" /></a>
     <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.13%2B-3776AB.svg" alt="Python 3.13+" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License" /></a>
     <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-STDIO-8A2BE2.svg" alt="MCP STDIO" /></a>
