@@ -5,14 +5,14 @@
   <h1>EmbiMind MCP</h1>
   <h3><em>Where AI Gets Embedded</em></h3>
   <p>
-    Give your AI assistant real hardware hands—without taking yours off the wheel.<br/>
+    Give your AI assistant real hardware hands, without taking yours off the wheel.<br/>
     <strong>Compile &bull; Inspect &bull; Flash &bull; Debug</strong> bare-metal ARM firmware in a <strong>closed human-in-the-loop</strong> workflow.
   </p>
   <p>
     <a href="https://pypi.org/project/embimind-mcp/"><img src="https://img.shields.io/badge/PyPI-v1.0.2-blue.svg" alt="PyPI v1.0.2" /></a>
+    <a href="https://registry.modelcontextprotocol.io/?q=Embimind"><img src="https://img.shields.io/badge/MCP%20Registry-EmbiMind-8A2BE2.svg" alt="MCP Registry" /></a>
     <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.13%2B-3776AB.svg" alt="Python 3.13+" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License" /></a>
-    <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-STDIO-8A2BE2.svg" alt="MCP STDIO" /></a>
   </p>
 </div>
 
@@ -80,7 +80,7 @@ pip install embimind-mcp
 uv tool install embimind-mcp
 ```
 
-> On first launch, `embimind-mcp` verifies and provisions the ARM GNU Toolchain and OpenOCD over HTTPS with SHA-256 verification. All logs go to `stderr` so MCP STDIO stays clean.
+> On first launch, `embimind-mcp` downloads and verifies the ARM GNU Toolchain and OpenOCD (~300 MB) over HTTPS with SHA-256 verification. This one-time setup may take a few minutes depending on your internet speed; subsequent launches start immediately. All logs go to `stderr` so MCP STDIO stays clean.
 
 ---
 
