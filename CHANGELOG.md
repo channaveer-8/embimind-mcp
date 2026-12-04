@@ -5,6 +5,13 @@ All notable changes to `embimind-mcp` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-04
+
+### Added
+- Added [`SUPPORTED_BOARDS.md`](SUPPORTED_BOARDS.md) documenting Tier 1 safety-profiled boards, Tier 2 OpenOCD/GDB ARM target families, and supported debug probes.
+- Updated `README.md` with refined hardware-bridge messaging, workflow flowchart, MCP Registry badge, and first-launch download notes.
+- Added `.codex-plugin/plugin.json` for OpenAI Codex plugin compatibility.
+
 ## [1.0.2] - 2026-12-02
 
 ### Fixed

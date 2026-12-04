@@ -1,6 +1,6 @@
 {
   "name": "embimind-mcp",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "ARM embedded firmware compilation, ELF inspection, OpenOCD flashing, and GDB/MI2 debugging.",
   "author": {
     "name": "Channaveer",
