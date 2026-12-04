@@ -34,12 +34,28 @@ Most AI coding tools stop at the editor. The moment you hit a `HardFault`, a lin
 
 ```mermaid
 flowchart LR
-    A["1. AI Diagnoses & Prepares<br/>(flash_preflight / triage_cortex_m)"] --> B["2. SHA-256 Plan Token<br/>(Exact Sectors & Memory Bounds)"]
-    B --> C{"3. Human Approval Gate<br/>(user_approved=true)"}
-    C -- Approved --> D["4. Atomic Flash & Verify<br/>(flash_and_verify + Reset)"]
-    C -- Rejected --> A
-    D --> E["5. Live GDB/MI2 Debug<br/>(Breakpoints, Registers, Memory)"]
-    E --> A
+    A["Developer changes firmware"] --> B["Build and inspect ELF"]
+    B --> C["Connect to real board"]
+    C --> D["Preflight and diagnose"]
+
+    D --> E{"Human approves flash?"}
+    E -->|No - revise| A
+    E -->|Yes| F["Flash and verify"]
+
+    F --> G["Run and debug on hardware"]
+    G --> H{"Working correctly?"}
+    H -->|No - rebuild| A
+    H -->|Yes| I["Validated firmware"]
+
+    subgraph HIL["Human in the Loop"]
+        E
+    end
+
+    subgraph HWIL["Hardware in the Loop"]
+        C
+        F
+        G
+    end
 ```
 
 Every destructive operation is **plan-bound and fail-closed**—no silent flashes, no unvalidated memory writes, and no host shell escapes.
