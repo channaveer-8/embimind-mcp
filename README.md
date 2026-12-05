@@ -14,6 +14,9 @@
     <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.13%2B-3776AB.svg" alt="Python 3.13+" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License" /></a>
   </p>
+  <p>
+    <a href="https://mcprush.com/to/embimind-mcp?ref=badge"><img src="https://mcprush.com/badge/embimind-mcp/card.svg" alt="EmbiMind MCP server" /></a>
+  </p>
 </div>
 
 ---
